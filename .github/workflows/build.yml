@@ -1,0 +1,61 @@
+# Builds the installers on real Windows, macOS and Linux machines.
+# Run it from the Actions tab (Run workflow), or push a tag like v1.0.1.
+name: Build installers
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Windows installer + portable
+        if: matrix.os == 'windows-latest'
+        run: npm run dist:win -- --publish never
+      - name: macOS dmg (Intel + Apple Silicon)
+        if: matrix.os == 'macos-latest'
+        run: npm run dist:mac -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Linux AppImage
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run dist:linux -- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.AppImage
+  release:
+    # Publishes every installer to one public page: Releases > latest
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
+          name: GST Audit with AI ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
+          make_latest: true
+          files: out/*
+          body: |
+            Download the file for your computer:
+            - Windows: GST-Audit-AI-*-setup.exe (installer) or *-portable.exe (no install)
+            - macOS: the .dmg (right-click the app > Open the first time)
+            - Linux: the .AppImage (chmod +x, then run)

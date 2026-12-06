@@ -1,0 +1,68 @@
+{
+  "name": "gst-audit-ai",
+  "productName": "GST Audit with AI",
+  "version": "1.0.0",
+  "description": "GST return scrutiny: GSTR-2A/2B, GSTR-1, GSTR-3B, Purchase Register, blocked ITC, gross profit and a discrepancy report with interest and penalty.",
+  "main": "main.js",
+  "author": "GST Audit with AI",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "page": "node scripts/build-page.js",
+    "start": "npm run page && electron .",
+    "dist:win": "npm run page && electron-builder --win nsis portable --x64",
+    "dist:linux": "npm run page && electron-builder --linux AppImage --x64",
+    "dist:mac": "npm run page && electron-builder --mac dmg zip --x64 --arm64"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "xlsx": "0.18.5",
+    "pdfjs-dist": "3.11.174",
+    "@fontsource/hanken-grotesk": "5.1.1"
+  },
+  "build": {
+    "appId": "in.gstaudit.ai",
+    "productName": "GST Audit with AI",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false,
+      "artifactName": "GST-Audit-AI-${version}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "GST Audit with AI"
+    },
+    "portable": {
+      "artifactName": "GST-Audit-AI-${version}-portable.exe"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Office",
+      "maintainer": "GST Audit with AI <support@example.com>",
+      "artifactName": "GST-Audit-AI-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.finance",
+      "artifactName": "GST-Audit-AI-${version}-${arch}.${ext}",
+      "identity": null
+    }
+  }
+}

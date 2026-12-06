@@ -1,0 +1,909 @@
+<title>GST Audit with AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an audit workpaper tool for CAs and finance teams
+   IDEA an audit file: the exposure ladder on the cover, one tab per reconciliation behind it
+   PICTURE the risk ladder in the header: each check as a bar sized by rupees at risk, total above
+   COLOUR deep sea header band, white working ground, sky for available/matched, signal pink for exposure
+   TYPE Hanken Grotesk 300 for the big figures, Hanken Grotesk 400-700 for text
+   LAYOUT laptop: title + total left, ladder right, sticky tabs, full-width tab body; phone: stacked, tabs scroll sideways */
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#ffffff,#061528);--ink:light-dark(#0b1b2e,#e6eef8);--mut:light-dark(#55657c,#9fb1c8);--line:light-dark(#dde4ee,#1b3352);--pan:light-dark(#f3f6fa,#0b2140);--risk:light-dark(#c8174d,#ff86aa);--ok:light-dark(#0b7a5a,#64d6ab);--avail:light-dark(#2f9ad8,#8fd3ff);--acc:light-dark(#0a2540,#8fd3ff);--accink:light-dark(#ffffff,#0a2540)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+button,select,input{font:inherit;color:inherit}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0}
+h2{font-size:clamp(24px,3vw,34px);font-weight:600}
+h3{font-size:18px;font-weight:600}
+p{margin:0}
+.top{background:var(--sea);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
+.tg{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.tg{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:end}}
+.top h1{font-size:clamp(32px,4.2vw,48px);font-weight:600}
+.who{color:#b9cbe0;margin-top:6px;font-size:15px}
+.tag{display:inline-block;background:var(--pink);color:#2a0612;font-size:13px;font-weight:600;border-radius:4px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.big{font-size:clamp(44px,7vw,76px);font-weight:300;letter-spacing:-.03em;line-height:1;margin-top:22px;white-space:nowrap}
+.bigl{color:#b9cbe0;font-size:15px;margin-top:6px}
+.lad{display:grid;gap:4px}
+.rk{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) max-content;gap:12px;align-items:center;padding:9px 10px;border-radius:6px}
+.rk:hover,.rk:focus-visible{background:#ffffff14;outline:none}
+.rl{font-size:15px;color:#dbe7f4}
+.rl small{display:block;color:#8fa6c2;font-size:13px}
+.rb{height:14px;background:#ffffff14;border-radius:3px;overflow:hidden}
+.rb i{display:block;height:100%;background:var(--pink);border-radius:3px}
+.rb i.z{background:var(--sky)}
+.rv{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:17px;font-weight:600;min-width:7em;text-align:right}
+.rv.na{font-weight:400;color:#8fa6c2;font-size:14px}
+@media(max-width:560px){.rk{grid-template-columns:minmax(0,1fr) max-content}.rb{grid-column:1/-1;order:3}}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.tabin{max-width:1240px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabin button{all:unset;cursor:pointer;padding:14px 12px 12px;white-space:nowrap;font-size:15px;color:var(--mut);border-bottom:3px solid transparent}
+.tabin button[aria-selected=true]{color:var(--ink);border-color:var(--pink);font-weight:600}
+.tabin button:focus-visible{outline:2px solid var(--avail)}
+.tabin b{font-weight:600;color:var(--risk);margin-left:6px;font-size:13px}
+.lead{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.lead p{color:var(--mut);max-width:62ch;margin-top:6px}
+.note{color:var(--mut);font-size:14px}
+.btn{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:9px 14px;font-size:15px;font-weight:500;min-height:40px}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.warn{border-color:var(--risk);color:var(--risk)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.banner{background:var(--pan);border-left:4px solid var(--pink);padding:12px 16px;border-radius:4px;margin-bottom:18px;font-size:15px}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+.card{border:1px solid var(--line);border-radius:8px;padding:18px;background:var(--bg);display:flex;flex-direction:column;gap:12px}
+.card .st{font-size:14px;color:var(--mut)}
+.card .st.ok{color:var(--ok)}
+.drop{border:1.5px dashed var(--line);border-radius:6px;padding:16px;text-align:center;cursor:pointer;font-size:15px;color:var(--mut);display:block}
+.drop:hover,.drop.on{border-color:var(--avail);color:var(--ink);background:var(--pan)}
+.drop input{display:none}
+details summary{cursor:pointer;font-size:14px;color:var(--mut)}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin-top:10px}
+.map label{display:grid;gap:2px;font-size:13px;color:var(--mut)}
+select,input[type=text],input[type=search]{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--bg);font-size:16px;width:100%}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-bottom:20px}
+.settings label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--mut);background:var(--pan);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;background:var(--pan);border-bottom:0}
+.pos{color:var(--risk);font-weight:600}
+.neg{color:var(--ok)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;white-space:nowrap;background:var(--pan)}
+.pill.r{background:color-mix(in srgb,var(--pink) 20%,transparent);color:var(--risk)}
+.pill.g{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.b{background:color-mix(in srgb,var(--avail) 18%,transparent);color:var(--acc)}
+.g3 input{width:7.5em;padding:5px 6px;font-size:14px;text-align:right}
+.chart{margin:8px 0 22px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut);margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.ka{background:var(--avail)}.kb{background:var(--ink)}.kx{background:var(--pink)}
+.bars{display:grid;gap:6px;height:190px;align-items:end;border-bottom:1px solid var(--line)}
+.bc{display:flex;flex-direction:column;height:100%;justify-content:flex-end;position:relative}
+.bp{display:flex;gap:2px;align-items:flex-end;height:100%}
+.bp i{flex:1;border-radius:2px 2px 0 0;min-height:1px}
+.bp .ba{background:var(--avail)}.bp .bb{background:var(--ink)}.bp .bb.x{background:var(--pink)}
+.bl{display:grid;gap:6px;font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{all:unset;cursor:pointer;padding:7px 12px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+.cats{display:grid;gap:6px}
+.cat{display:grid;grid-template-columns:minmax(0,16em) minmax(0,1fr) max-content;gap:12px;align-items:center;font-size:14px}
+.cat .rb{background:var(--pan);height:12px}
+.cat .v{font-variant-numeric:tabular-nums;font-weight:600;min-width:6.5em;text-align:right}
+.split{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.split{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.desc small{display:block;color:var(--mut);font-size:12px}
+.why{font-size:13px;color:var(--mut);max-width:34ch}
+.dec{width:auto;font-size:14px;padding:5px 6px}
+tr.clk{cursor:pointer}
+tr.clk:hover td,tr.clk:focus-visible td{background:var(--pan)}
+tr.clk:focus-visible{outline:2px solid var(--avail)}
+tr.isb td:first-child{box-shadow:inset 3px 0 var(--pink)}
+.aisum{white-space:pre-wrap;background:var(--pan);border-radius:8px;padding:18px;font-size:15px;line-height:1.6;max-width:80ch}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:8px;color:var(--mut);text-align:center}
+.mt{margin-top:28px}
+.gps{margin:8px 0 26px}
+.gpt{position:relative;height:58px;background:var(--pan);border-radius:6px;margin-top:40px}
+.gpt .gband{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--avail) 38%,transparent);border-left:2px solid var(--avail);border-right:2px solid var(--avail)}
+.gpt .gband span{position:absolute;bottom:6px;left:6px;font-size:13px;white-space:nowrap;color:var(--acc);font-weight:600}
+.gpt .mk{position:absolute;top:-34px;bottom:0;width:3px;background:var(--pink);transform:translateX(-50%)}
+.gpt .mk b{position:absolute;top:0;left:8px;white-space:nowrap;font-size:15px}
+.gpt .mk.l b{left:auto;right:8px}
+.gpt .mk.pv{background:var(--mut);width:2px;top:0}
+.gpt .mk.pv b{top:auto;bottom:6px;font-weight:400;font-size:13px;color:var(--mut)}
+.gpx{position:relative;height:20px;font-size:12px;color:var(--mut)}
+.gpx span{position:absolute;transform:translateX(-50%)}
+.fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.fin label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+.fin input{text-align:right}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 6px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left;font-size:12px}.cat{grid-template-columns:minmax(0,1fr) max-content}.cat .rb{grid-column:1/-1;order:3}}
+</style>
+
+<header class="top band">
+  <div class="wrap tg">
+    <div>
+      <h1>GST Audit with AI</h1>
+      <p class="who" id="who">Return scrutiny workpaper</p>
+      <div class="big" id="big">₹0</div>
+      <p class="bigl" id="bigl">Total tax and ITC at risk across the four checks</p>
+    </div>
+    <div class="lad" id="lad"></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections"><div class="tabin" id="tabs" role="tablist"></div></nav>
+
+<main class="band"><div class="wrap">
+  <section id="t-data" data-tab hidden></section>
+  <section id="t-itc-2a" data-tab hidden></section>
+  <section id="t-gstr1" data-tab hidden></section>
+  <section id="t-pr" data-tab hidden></section>
+  <section id="t-blocked" data-tab hidden></section>
+  <section id="t-gp" data-tab hidden><div id="gpres"></div><div id="gpin" class="mt"></div></section>
+  <section id="t-report" data-tab hidden></section>
+</div></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n||0).toLocaleString('en-IN');
+const rs=n=>'₹'+fmt(n);
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MI={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const ml=m=>{if(!m)return'—';const[y,mm]=m.split('-');return MN[mm-1]+' '+y};
+const mlS=m=>MN[+m.split('-')[1]-1];
+const nz=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const H=['i','c','s','e'],HN={i:'IGST',c:'CGST',s:'SGST',e:'Cess'};
+const Z=()=>({tx:0,i:0,c:0,s:0,e:0});
+const tot=x=>x?x.i+x.c+x.s+x.e:0;
+const num=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return isFinite(v)?v:0;const s=String(v).replace(/[,₹\s]/g,'').replace(/^\((.*)\)$/,'-$1');const n=parseFloat(s);return isFinite(n)?n:0};
+const ym=(y,m)=>m>=1&&m<=12&&y>1990&&y<2100?y+'-'+String(m).padStart(2,'0'):'';
+const yy=y=>{y=+y;return y<100?2000+y:y};
+function monthOf(v,per){
+  if(v==null||v==='')return'';
+  if(v instanceof Date)return isNaN(v)?'':ym(v.getFullYear(),v.getMonth()+1);
+  if(typeof v==='number'){
+    if(per){const p=String(Math.round(v)).padStart(6,'0');if(p.length===6&&+p.slice(2)>2015)return ym(+p.slice(2),+p.slice(0,2))}
+    if(v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return ym(d.getUTCFullYear(),d.getUTCMonth()+1)}
+    return''}
+  const s=String(v).trim().toLowerCase();let m;
+  if(m=s.match(/^(\d{1,2})(\d{4})$/))return ym(+m[2],+m[1]);
+  if(m=s.match(/^(\d{4})[-\/.](\d{1,2})/))return ym(+m[1],+m[2]);
+  if(m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/))return ym(yy(m[3]),+m[2]);
+  if(m=s.match(/^(?:\d{1,2}[-\s\/.])?([a-z]{3})[a-z]*[-\s\/.,']*(\d{2,4})\b/))return MI[m[1]]?ym(yy(m[2]),MI[m[1]]):'';
+  if(/^\d+(\.\d+)?$/.test(s))return monthOf(+s,per);
+  return''}
+function fmtD(v){
+  if(v instanceof Date&&!isNaN(v))return String(v.getDate()).padStart(2,'0')+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+v.getFullYear();
+  if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear()}
+  return String(v??'').trim()}
+
+/* ---------- column definitions ---------- */
+const FD={
+  month:['Month',['month','period','returnperiod','taxperiod']],
+  otx:['3.1(a) Taxable value',['31ataxablevalue','outwardtaxablevalue','outwardtaxable','taxablevalue']],
+  oi:['3.1(a) IGST',['31aigst','31aintegratedtax','outputigst','outwardigst','igstpayable']],
+  oc:['3.1(a) CGST',['31acgst','31acentraltax','outputcgst','outwardcgst','cgstpayable']],
+  os:['3.1(a) SGST',['31asgst','31astateuttax','outputsgst','outwardsgst','sgstpayable']],
+  oe:['3.1(a) Cess',['31acess','outputcess','outwardcess','cesspayable']],
+  ii:['4(A)(5) ITC IGST',['4a5itcigst','4a5igst','itcigst','inputigst','4cnetitcigst']],
+  ic:['4(A)(5) ITC CGST',['4a5itccgst','4a5cgst','itccgst','inputcgst','4cnetitccgst']],
+  is:['4(A)(5) ITC SGST',['4a5itcsgst','4a5sgst','itcsgst','inputsgst','4cnetitcsgst']],
+  ie:['4(A)(5) ITC Cess',['4a5itccess','4a5cess','itccess','inputcess','4cnetitccess']],
+  rv:['4(B)(1) ITC reversed',['4b1itcreversed','4b1reversed','4b1','itcreversed','reversed']],
+  gstin:['Supplier GSTIN',['gstinofsupplier','suppliergstin','gstinuin','gstin','ctin','partygstin','vendorgstin','gstno']],
+  name:['Supplier name',['tradelegalname','suppliername','legalname','tradename','partyname','nameofsupplier','vendorname','vendor','supplier','party']],
+  inv:['Invoice / note no.',['invoicenumber','invoiceno','invno','billno','billnumber','documentnumber','documentno','docno','notenumber','noteno','voucherno','invoice']],
+  type:['Document type',['documenttype','notetype','invoicetype','doctype','type']],
+  date:['Invoice date',['invoicedate','invdate','billdate','documentdate','docdate','notedate','voucherdate','date']],
+  period:['Return period',['returnperiod','gstr1iffgstr5period','gstr15period','gstr1period','filingperiod','taxperiod','period','month']],
+  taxable:['Taxable value',['taxablevalue','taxableamount','assessablevalue','taxable']],
+  igst:['IGST',['integratedtax','igstamount','igst']],
+  cgst:['CGST',['centraltax','cgstamount','cgst']],
+  sgst:['SGST / UTGST',['stateuttax','statetax','sgstutgst','sgstamount','sgst','utgst']],
+  cess:['Cess',['cessamount','cess']],
+  desc:['Item description',['itemdescription','description','particulars','itemname','item','goodsservices','narration','product','expensehead','ledger','nature']],
+  hsn:['HSN / SAC',['hsnsac','hsncode','saccode','hsn','sac']]
+};
+const KINDS={
+  g3b:{t:'GSTR-3B',sub:'Month-wise: 3.1(a) outward tax, 4(A)(5) ITC and 4(B)(1) reversal.',f:['month','otx','oi','oc','os','oe','ii','ic','is','ie','rv'],req:['month']},
+  g1:{t:'GSTR-1',sub:'Invoice-wise or month-wise outward supplies. Credit notes are subtracted.',f:['period','date','inv','type','taxable','igst','cgst','sgst','cess'],req:[]},
+  g2a:{t:'GSTR-2A / 2B',sub:'Portal Excel (B2B and CDNR sheets are read together) or your own extract.',f:['gstin','name','inv','type','date','period','taxable','igst','cgst','sgst','cess'],req:['gstin','inv']},
+  pr:{t:'Purchase Register',sub:'ITC booked in the books, line-wise, with item description and HSN.',f:['gstin','name','inv','date','desc','hsn','taxable','igst','cgst','sgst','cess'],req:['gstin','inv','desc']}
+};
+const SKIPSHEET=/^(b2ba|cdnra|ecoa|amend|summary|read ?me|help|instruction|isda)/i;
+
+/* ---------- Section 17(5) rule book ---------- */
+const CAT={mv:['Motor vehicles, their repair & insurance','17(5)(a), (ab)'],food:['Food, beverages & outdoor catering','17(5)(b)(i)'],health:['Beauty, health & cosmetic services','17(5)(b)(i)'],club:['Club, health & fitness membership','17(5)(b)(ii)'],cab:['Rent-a-cab, life & health insurance','17(5)(b)(iii)'],travel:['Employee leave / holiday travel','17(5)(b)(iv)'],build:['Construction of immovable property','17(5)(c), (d)'],gift:['Gifts, free samples, goods lost or written off','17(5)(h)'],personal:['Personal consumption','17(5)(g)'],csr:['CSR expenditure','17(5)(fa)'],demand:['Tax paid on s.74/129/130 demands','17(5)(i)'],nb:['Not in furtherance of business','16(1)']};
+const NONE=/x^/;
+const RULES=[
+  {c:'mv',h:['8703','8711','998714'],k:'motor car|car|cars|sedan|suv|hatchback|innova|fortuner|scorpio|xuv|creta|motorcycle|motor cycle|scooter|two wheeler|vehicle insurance|car insurance|motor insurance|car servicing|car service|vehicle servicing|vehicle repair|car repair|car wash',x:/truck|lorry|goods carriage|forklift|tempo|tractor|crane|\bbus\b|ambulance/,biz:/automobile|vehicle|car dealer|motor|transport|\bcab|taxi|driving|logistics/},
+  {c:'food',h:['99633'],k:'food|foods|meal|meals|lunch|dinner|breakfast|catering|caterer|caterers|canteen|restaurant|snack|snacks|refreshment|refreshments|beverage|beverages|tea|coffee|sweets|mithai|buffet|tiffin',x:/food grade|machine|vending/,biz:/restaurant|hotel|cater|food|canteen|bakery/},
+  {c:'health',h:['9993','99972'],k:'beauty|salon|spa|parlour|cosmetic surgery|plastic surgery|health check|health checkup|medical checkup|hospital|doctor|clinic|medicine|medicines|facial|massage',x:/first aid|medical waste|occupational health|ppe/,biz:/hospital|clinic|salon|spa|health|pharma|medical/},
+  {c:'club',h:['999652'],k:'club|clubs|gym|gymnasium|fitness|gymkhana|golf|health club|country club',x:/chamber of commerce|association|institute/,biz:/club|fitness|gym/},
+  {c:'cab',h:['996601','99713'],k:'rent a cab|rent-a-cab|cab hire|cab|cabs|taxi|uber|ola|car rental|car hire|life insurance|health insurance|mediclaim|medi claim|group health|term insurance|gmc',x:/goods|cargo|marine|fire insurance|stock insurance|machinery insurance/,biz:/travel|\bcab|taxi|transport|insurance|tour/},
+  {c:'travel',h:['998552'],k:'leave travel|ltc|home travel|holiday package|holiday|tour package|vacation|family trip|employee trip|staff trip',x:/business trip|sales visit|conference|exhibition/,biz:/travel|tour/},
+  {c:'build',h:['2523','6810','6904','7214','9954'],k:'construction|civil work|civil works|building work|cement|brick|bricks|tmt|sand|aggregate|tiles|plaster|plastering|roofing|boundary wall|shed|false ceiling|flooring|works contract|interior work|fit-out|fitout|renovation',x:/machine foundation|foundation for machine|plant and machinery|machinery installation|sand ?paper|repair|maintenance/,biz:/construction|builder|real estate|contractor|infrastructure|developer/},
+  {c:'gift',h:[],k:'gift|gifts|gift hamper|gift hampers|hamper|hampers|diwali|festival gift|free sample|free samples|giveaway|giveaways|written off|write off|stolen|destroyed|lost in transit',x:/test sample|sample testing/,biz:NONE},
+  {c:'personal',h:[],k:'personal|residence|residential|household|director house|directors house|home use|family use',x:/personal protective|ppe/,biz:NONE},
+  {c:'csr',h:[],k:'csr|corporate social responsibility',x:NONE,biz:NONE},
+  {c:'demand',h:[],k:'section 74|sec 74|section 129|section 130|detention|confiscation',x:NONE,biz:NONE}
+];
+RULES.forEach(r=>r.re=new RegExp('\\b('+r.k+')\\b','i'));
+function autoCat(r){
+  const t=((r.desc||'')+' '+(r.name||'')).toLowerCase().replace(/[’']/g,''),h=String(r.hsn||'').replace(/\D/g,''),b=(META.biz||'').toLowerCase();
+  for(const R of RULES){
+    if(b&&R.biz.test(b))continue;
+    if(R.x.test(t))continue;
+    if(h&&R.h.some(p=>h.startsWith(p)))return{c:R.c,conf:'High',why:'HSN/SAC '+h};
+    const m=t.match(R.re);if(m)return{c:R.c,conf:'Likely',why:'“'+m[1]+'” in description'}}
+  return null}
+function eff(r){
+  const c=r.ai?.c||r.au?.c||'';
+  if(r.dec)return{b:r.dec==='B',c:r.dec==='B'?(c||'nb'):c,src:'Your decision'};
+  if(r.ai)return{b:r.ai.b,c:r.ai.b?(r.ai.c||'nb'):'',src:'AI'};
+  if(r.au)return{b:true,c:r.au.c,src:'Rule'};
+  return{b:false,c:'',src:''}}
+
+/* ---------- gross profit benchmarks (indicative; the client's own history is the better yardstick) ---------- */
+const IND=[
+  ['eng','Manufacturing – engineering / machined parts',22,32,/machin|engineer|component|fabricat|forg|casting|tool/],
+  ['textile','Manufacturing – textiles & garments',15,25,/textile|garment|apparel|fabric|yarn|spinning|weav/],
+  ['foodm','Manufacturing – food processing',15,25,/food process|snack|dairy|bakery|flour|rice mill|spice/],
+  ['chem','Manufacturing – chemicals & plastics',18,28,/chemical|plastic|polymer|paint|resin|moulding/],
+  ['pharmam','Manufacturing – pharma formulations',35,55,/pharma.*manufactur|manufactur.*pharma|formulation/],
+  ['steelt','Trading – steel & metals',2,6,/steel trad|metal trad|trader of steel|iron and steel/],
+  ['fmcgt','Trading – FMCG distribution',4,8,/fmcg|distributor|stockist|wholesale/],
+  ['elect','Trading – electronics & mobiles',5,10,/electronic|mobile|appliance|computer trad/],
+  ['pharmat','Trading – pharma distribution',8,12,/pharma distrib|medical distrib|drug distrib/],
+  ['chemist','Retail – chemist / pharmacy',15,20,/chemist|pharmacy|medical store/],
+  ['jewel','Retail – jewellery',8,15,/jewel|gold|bullion/],
+  ['grocery','Retail – grocery / supermarket',12,20,/grocery|supermarket|kirana|mart\b/],
+  ['rest','Restaurant / food service',55,70,/restaurant|cafe|caterer|cloud kitchen/],
+  ['hotel','Hotel / accommodation',60,75,/hotel|resort|lodg/],
+  ['works','Works contractor / construction',10,20,/contractor|construction|builder|civil work/],
+  ['it','IT / software services',40,60,/software|it services|saas|information technology/],
+  ['prof','Professional & consultancy services',50,70,/consult|professional|advisory/],
+  ['custom','Other (enter your own range)',null,null,NONE]];
+const guessInd=b=>(IND.find(x=>x[4].test((b||'').toLowerCase()))||[''])[0];
+const FIN0={fy:'',rev:'',open:'',purch:'',direct:'',close:'',prev:'',ind:'',lo:'',hi:'',basis:'',notes:'',src:''};
+const FINF=[['fy','Financial year'],['rev','Revenue from operations (₹)'],['open','Opening stock (₹)'],['purch','Purchases / materials consumed (₹)'],['direct','Direct expenses (₹)'],['close','Closing stock (₹)']];
+
+/* ---------- state ---------- */
+const KEY='gst-audit-ai.v1';
+let META={co:'',gstin:'',biz:'',tol:100,sample:false,aiSum:'',fin:{...FIN0}};
+let D={g3b:[],g1:[],g2a:[],pr:[]};
+const RAW={};
+let TAB='itc-2a',LAST=null,SAMPLE=null,DL=null,aiBusy=false,aiMsg='',BF='flag',BQ='',MF='pr',MQ='',SF='ex',SQ='',xMsg='',finMsg='',finBusy=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({META,D}))}catch(e){}};
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.D){META={...META,...s.META};META.fin={...FIN0,...(s.META?.fin||{})};D={...D,...s.D};return true}}catch(e){}return false}
+
+/* ---------- file reading & column mapping ---------- */
+function autoMap(k,heads){
+  const nh=heads.map(nz),c=[];
+  KINDS[k].f.forEach(f=>{const al=FD[f][1];nh.forEach((h,j)=>{
+    if(!h||/(rate|percent|pct)$|^rate/.test(h))return;let s=0;
+    al.forEach((a,ix)=>{const w=(al.length-ix)/100,okv=!/value/.test(h)||/value/.test(a);let v=0;
+      if(h===a)v=3;else if(a.length>=3&&h.startsWith(a)&&okv)v=2;else if(a.length>=4&&h.includes(a)&&okv)v=1;
+      if(v)s=Math.max(s,v+w)});
+    if(s)c.push({f,j,s})})});
+  c.sort((a,b)=>b.s-a.s);const map={},u=new Set();let sc=0;
+  for(const x of c)if(!(x.f in map)&&!u.has(x.j)){map[x.f]=x.j;u.add(x.j);sc+=x.s}
+  return{map,sc}}
+function detect(k,aoa){
+  let best={sc:-1};
+  for(let h=0;h<Math.min(30,aoa.length);h++){
+    const heads=(aoa[h]||[]).map((c,j)=>String((c!==''&&c!=null?c:(aoa[h-1]||[])[j])??'').replace(/\s+/g,' ').trim());
+    const r=autoMap(k,heads);if(r.sc>best.sc)best={hi:h,heads,map:r.map,sc:r.sc}}
+  return best}
+function clearSample(){D={g3b:[],g1:[],g2a:[],pr:[]};META={...META,sample:false,co:'',gstin:'',biz:'',aiSum:'',fin:{...FIN0}};for(const x in RAW)delete RAW[x]}
+async function readFile(k,file){
+  if(!window.XLSX){xMsg='The spreadsheet reader did not load. Check your connection and reload.';renderAll();return}
+  if(META.sample)clearSample();
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+  const parts=[];
+  for(const sn of wb.SheetNames){
+    if(wb.SheetNames.length>1&&SKIPSHEET.test(sn))continue;
+    const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+    const d=detect(k,aoa);if(d.sc>0)parts.push({sheet:sn,aoa,...d})}
+  parts.sort((a,b)=>b.sc-a.sc);
+  if(!parts.length){RAW[k]={file:file.name,err:'No recognisable header row found.'};renderAll();return}
+  const multi=k==='g2a'||k==='g1';
+  const use=multi?parts.filter(p=>p.sc>=parts[0].sc*.6&&KINDS[k].req.every(f=>f in p.map)):[parts[0]];
+  RAW[k]={file:file.name,parts:use.length?use:[parts[0]]};
+  apply(k)}
+function apply(k){
+  const R=RAW[k];if(!R||!R.parts)return;
+  const out=[];let skip=0;
+  for(const P of R.parts){
+    const g=(row,f)=>P.map[f]==null?'':row[P.map[f]];
+    for(const row of P.aoa.slice(P.hi+1)){
+      if(!row||!row.some(c=>c!==''&&c!=null))continue;
+      if(row.some(c=>typeof c==='string'&&/^\s*(grand\s+)?total\b/i.test(c)))continue;
+      if(k==='g3b'){const m=monthOf(g(row,'month'),1);if(!m){skip++;continue}
+        out.push({m,out:{tx:num(g(row,'otx')),i:num(g(row,'oi')),c:num(g(row,'oc')),s:num(g(row,'os')),e:num(g(row,'oe'))},itc:{tx:0,i:num(g(row,'ii')),c:num(g(row,'ic')),s:num(g(row,'is')),e:num(g(row,'ie'))},rv:num(g(row,'rv'))});continue}
+      const r={m:monthOf(g(row,'period'),1)||monthOf(g(row,'date')),gstin:String(g(row,'gstin')).trim().toUpperCase(),name:String(g(row,'name')).trim(),inv:String(g(row,'inv')).trim(),date:fmtD(g(row,'date')),desc:String(g(row,'desc')).trim(),hsn:String(g(row,'hsn')).trim(),tx:num(g(row,'taxable')),i:num(g(row,'igst')),c:num(g(row,'cgst')),s:num(g(row,'sgst')),e:num(g(row,'cess'))};
+      if(!r.tx&&!tot(r))continue;
+      if(!r.m){skip++;continue}
+      const ty=nz(g(row,'type'));
+      if(/credit|^cdn|^cn$|^c$/.test(ty)&&!/debit/.test(ty))for(const h of['tx',...H])r[h]=-Math.abs(r[h]);
+      out.push(r)}}
+  if(k==='g3b'){const o={};out.forEach(r=>{const x=o[r.m];if(!x)o[r.m]=r;else{for(const h of['tx',...H])x.out[h]+=r.out[h];for(const h of H)x.itc[h]+=r.itc[h];x.rv+=r.rv}});D.g3b=Object.values(o).sort((a,b)=>a.m<b.m?-1:1)}
+  else D[k]=out;
+  R.skip=skip;save();renderAll()}
+
+/* ---------- computations ---------- */
+function agg(rows){const o={};for(const r of rows){const x=o[r.m]||(o[r.m]=Z());x.tx+=r.tx;for(const h of H)x[h]+=r[h]}return o}
+function cmp(A,B){
+  const ms=[...new Set([...Object.keys(A),...Object.keys(B)])].sort();let cum=0;const T={a:Z(),b:Z(),d:Z()};
+  const rows=ms.map(m=>{const a=A[m]||Z(),b=B[m]||Z(),d=Z();for(const h of['tx',...H]){d[h]=b[h]-a[h];T.a[h]+=a[h];T.b[h]+=b[h];T.d[h]+=d[h]}cum+=tot(d);return{m,a,b,d,cum}});
+  const exp=H.reduce((s,h)=>s+Math.max(0,T.d[h]),0);
+  return{rows,T,exp}}
+const tol=()=>Math.max(0,num(META.tol));
+function normInv(n){return String(n||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/(^|\D)0+(?=\d)/g,'$1')}
+function loose(n){return normInv(n).replace(/20\d\d(\d\d)?/g,'').replace(/^[A-Z]+/,'')}
+function byInv(rows){const o=new Map();for(const r of rows){const k=r.gstin+'|'+normInv(r.inv);let x=o.get(k);if(!x){x={k,gstin:r.gstin,name:r.name,inv:r.inv,date:r.date,m:r.m,...Z()};o.set(k,x)}x.tx+=r.tx;for(const h of H)x[h]+=r[h];if(!x.name&&r.name)x.name=r.name}return o}
+function match(){
+  const P=byInv(D.pr),A=byInv(D.g2a),out=[],used=new Set(),byG=new Map();
+  for(const a of A.values()){if(!byG.has(a.gstin))byG.set(a.gstin,[]);byG.get(a.gstin).push(a)}
+  for(const p of P.values()){
+    let a=A.get(p.k),how='Exact';
+    if(!a||used.has(a.k)){const lp=loose(p.inv);a=lp?(byG.get(p.gstin)||[]).find(x=>!used.has(x.k)&&loose(x.inv)===lp):null;how='Probable (invoice no. format differs)'}
+    if(a){used.add(a.k);const d=tot(p)-tot(a);out.push({st:Math.abs(d)<=tol()?'ok':'mis',how,p,a,d})}
+    else out.push({st:'pr',p,a:null,d:tot(p)})}
+  for(const a of A.values())if(!used.has(a.k))out.push({st:'ga',p:null,a,d:-tot(a)});
+  const cnt={ok:0,mis:0,pr:0,ga:0},amt={ok:0,mis:0,pr:0,ga:0};
+  out.forEach(x=>{cnt[x.st]++;amt[x.st]+=x.st==='ga'?tot(x.a):x.st==='mis'?x.d:tot(x.p)});
+  const sup=new Map();
+  out.forEach(x=>{if(x.st==='pr'||(x.st==='mis'&&x.d>0)){const g=x.p.gstin;const s=sup.get(g)||{g,n:x.p.name,cnt:0,amt:0};s.cnt++;s.amt+=x.d;sup.set(g,s)}});
+  return{out,cnt,amt,sup:[...sup.values()].sort((a,b)=>b.amt-a.amt)}}
+function blocked(){
+  let total=0;const by={};
+  D.pr.forEach(r=>{r.au=autoCat(r);const e=eff(r);if(e.b){const v=tot(r);total+=v;by[e.c]=(by[e.c]||0)+v}});
+  const rev=D.g3b.reduce((a,r)=>a+(r.rv||0),0);
+  return{total,by,rev,exp:Math.max(0,total-rev)}}
+function grossProfit(){
+  const F=META.fin,rev=num(F.rev);if(!rev)return null;
+  const cogs=num(F.open)+num(F.purch)+num(F.direct)-num(F.close),gp=rev-cogs,pct=gp/rev*100;
+  const ind=IND.find(x=>x[0]===F.ind);
+  const lo=F.lo!==''?num(F.lo):ind?.[2]??null,hi=F.hi!==''?num(F.hi):ind?.[3]??null;
+  const o=D.g3b.reduce((a,r)=>{a.tx+=r.out.tx;a.t+=tot(r.out);return a},{tx:0,t:0});
+  const rate=o.tx?o.t/o.tx:.18;
+  let gap=0,tax=0;if(lo!=null&&pct<lo&&lo<100){gap=cogs/(1-lo/100)-rev;tax=gap*rate}
+  const prev=F.prev!==''?num(F.prev):null;
+  const st=lo==null||hi==null?'na':pct<lo?'low':pct>hi?'high':'ok';
+  return{rev,cogs,gp,pct,lo,hi,ind,gap,tax,rate,st,prev,b3tx:D.g3b.length?o.tx:null,g1tx:D.g1.length?D.g1.reduce((a,r)=>a+r.tx,0):null,prtx:D.pr.length?D.pr.reduce((a,r)=>a+r.tx,0):null,days:cogs>0?num(F.close)/cogs*365:null}}
+function compute(){
+  const b3i={},b3o={};D.g3b.forEach(r=>{b3i[r.m]={tx:0,...r.itc};b3o[r.m]={...r.out}});
+  const C={has:{g3b:D.g3b.length>0,g1:D.g1.length>0,g2a:D.g2a.length>0,pr:D.pr.length>0}};
+  C.a2=C.has.g3b&&C.has.g2a?cmp(agg(D.g2a),b3i):null;
+  C.prc=C.has.g3b&&C.has.pr?cmp(agg(D.pr),b3i):null;
+  C.g1=C.has.g3b&&C.has.g1?cmp(b3o,agg(D.g1)):null;
+  C.m=C.has.pr&&C.has.g2a?match():null;
+  C.sup=C.m?supRecon():null;
+  C.b=C.has.pr?blocked():null;
+  C.checks=[
+    {id:'itc-2a',t:'Excess ITC vs GSTR-2A/2B',sec:'Sec 16(2)(aa), Rule 36(4)',v:C.a2?.exp,need:'GSTR-3B + 2A/2B',act:'Reverse the excess through DRC-03 with interest u/s 50(3), or get suppliers to file their GSTR-1/IFF.'},
+    {id:'pr',t:'Excess ITC vs Purchase Register',sec:'Sec 16(1), 16(2)',v:C.prc?.exp,need:'GSTR-3B + Purchase Register',act:'ITC claimed beyond the books. Check for duplicate claims or unbooked invoices; reverse what is unsupported.'},
+    {id:'gstr1',t:'Output tax short-paid (GSTR-1 vs 3B)',sec:'Sec 39, 50(1)',v:C.g1?.exp,need:'GSTR-1 + GSTR-3B',act:'Pay the short liability via DRC-03 or the next GSTR-3B, with interest u/s 50(1).'},
+    {id:'blocked',t:'Blocked ITC claimed',sec:'Sec 17(5)',v:C.b?.exp,need:'Purchase Register',act:'Reverse in GSTR-3B Table 4(B)(1) or via DRC-03 with interest.'}];
+  C.total=C.checks.reduce((s,c)=>s+(c.v||0),0);
+  C.gp=grossProfit();
+  C.liab=liability(C);
+  const ms=[...new Set([...D.g3b,...D.g1,...D.g2a,...D.pr].map(r=>r.m))].sort();
+  C.span=ms.length?ml(ms[0])+' – '+ml(ms[ms.length-1]):'';
+  return C}
+
+/* ---------- rendering helpers ---------- */
+const cls=v=>v>0.5?'pos':v<-0.5?'neg':'';
+const sg=v=>(v>0.5?'+':'')+fmt(v);
+function bars(rows,la,lb,lx){
+  if(!rows.length)return'';
+  const mx=Math.max(1,...rows.map(r=>Math.max(tot(r.a),tot(r.b))));
+  const gc=`grid-template-columns:repeat(${rows.length},minmax(0,1fr))`;
+  return`<div class="chart"><div class="legend"><span><i class="ka"></i>${la}</span><span><i class="kb"></i>${lb}</span><span><i class="kx"></i>${lx}</span></div>
+  <div class="bars" style="${gc}">${rows.map(r=>`<div class="bc" title="${ml(r.m)}: ${la} ₹${fmt(tot(r.a))}, ${lb} ₹${fmt(tot(r.b))}"><div class="bp"><i class="ba" style="height:${Math.max(0,tot(r.a))/mx*100}%"></i><i class="bb ${tot(r.d)>tol()?'x':''}" style="height:${Math.max(0,tot(r.b))/mx*100}%"></i></div></div>`).join('')}</div>
+  <div class="bl" style="${gc}">${rows.map(r=>`<span>${mlS(r.m)}</span>`).join('')}</div></div>`}
+function cmpTable(C,la,lb,dl){
+  const R=C.rows;
+  return`<div class="scroll"><table><thead><tr><th>Month</th><th class="n">${la}</th><th class="n">${lb}</th>${H.map(h=>`<th class="n">${HN[h]} ${dl}</th>`).join('')}<th class="n">Total ${dl}</th><th class="n">Cumulative</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td>${ml(r.m)}</td><td class="n">${fmt(tot(r.a))}</td><td class="n">${fmt(tot(r.b))}</td>${H.map(h=>`<td class="n ${cls(r.d[h])}">${sg(r.d[h])}</td>`).join('')}<td class="n ${cls(tot(r.d))}">${sg(tot(r.d))}</td><td class="n ${cls(r.cum)}">${sg(r.cum)}</td></tr>`).join('')}
+  <tr class="tot"><td>Full period</td><td class="n">${fmt(tot(C.T.a))}</td><td class="n">${fmt(tot(C.T.b))}</td>${H.map(h=>`<td class="n ${cls(C.T.d[h])}">${sg(C.T.d[h])}</td>`).join('')}<td class="n ${cls(tot(C.T.d))}">${sg(tot(C.T.d))}</td><td></td></tr></tbody></table></div>`}
+const need=(t)=>`<div class="empty">This check needs ${t}. Load it in <a href="#data">Data</a>.</div>`;
+const flagged=(C,th)=>C.rows.filter(r=>tot(r.d)>th).map(r=>ml(r.m));
+
+/* ---------- top band ---------- */
+function renderTop(C){
+  $('#who').innerHTML=esc([META.co||'Company not named',META.gstin,C.span].filter(Boolean).join(' · '))+(META.sample?'<span class="tag">Sample data</span>':'');
+  $('#big').textContent=rs(C.total);
+  const mx=Math.max(1,...C.checks.map(c=>c.v||0));
+  $('#lad').innerHTML=C.checks.map(c=>`<button class="rk" data-go="${c.id}"><span class="rl">${c.t}<small>${c.sec}</small></span><span class="rb"><i class="${c.v>0?'':'z'}" style="width:${c.v==null?0:Math.max(c.v>0?2:1,c.v/mx*100)}%"></i></span><span class="rv ${c.v==null?'na':''}">${c.v==null?'Needs '+c.need:rs(c.v)}</span></button>`).join('');
+  const bd=v=>v>0?rs(v):'',G=C.gp;
+  const TABS=[['data','Data'],['itc-2a','2A/2B vs 3B',bd(C.a2?.exp)],['gstr1','GSTR-1 vs 3B',bd(C.g1?.exp)],['pr','Purchase Register vs 3B',bd(C.prc?.exp)],['blocked','Blocked ITC',bd(C.b?.exp)],['gp','Gross profit',G&&G.st!=='ok'&&G.st!=='na'?G.pct.toFixed(1)+'%':''],['report','Discrepancy report',C.liab.total>0.5?rs(C.liab.total):'']];
+  $('#tabs').innerHTML=TABS.map(([id,t,v])=>`<button role="tab" data-go="${id}" aria-selected="${TAB===id}">${t}${v?`<b>${v}</b>`:''}</button>`).join('')}
+
+/* ---------- Data tab ---------- */
+function renderData(){
+  let h=`<div class="lead"><div><h2>Load the returns and the books</h2><p>Drop Excel or CSV files. Columns are matched automatically; open “Column mapping” on a card to correct any. Everything stays in this browser.</p></div>
+  <div class="row"><button class="btn" data-act="tpl">Download templates</button><button class="btn" data-act="sample">Load sample data</button><button class="btn warn" data-act="clearall">Clear everything</button></div></div>`;
+  if(META.sample)h+=`<div class="banner">You are looking at sample data for a fictional manufacturer. Drop your first file below and the sample is cleared.</div>`;
+  if(xMsg)h+=`<div class="banner">${esc(xMsg)}</div>`;
+  h+=`<div class="settings"><label>Company name<input type="text" id="s-co" value="${esc(META.co)}" autocomplete="organization"></label>
+  <label>GSTIN<input type="text" id="s-gstin" value="${esc(META.gstin)}" maxlength="15" style="text-transform:uppercase"></label>
+  <label>Nature of business<input type="text" id="s-biz" value="${esc(META.biz)}" placeholder="e.g. Manufacturer of machined parts"></label>
+  <label>Tolerance per item (₹)<input type="text" id="s-tol" value="${esc(META.tol)}" inputmode="decimal"></label></div>
+  <p class="note" style="margin:-8px 0 18px">Nature of business changes the Blocked ITC rules: a car dealer’s cars, a caterer’s food or a builder’s cement are not blocked.</p>
+  ${DESK?deskCard():''}<div class="grid2">${Object.keys(KINDS).map(card).join('')}</div>`;
+  if(D.g3b.length)h+=g3bGrid();
+  else h+=`<div class="card mt"><h3>No GSTR-3B file? Type the figures</h3><p class="note">Start twelve blank months and fill 3.1(a), 4(A)(5) and 4(B)(1) by hand.</p><div class="row"><select id="fy" style="width:auto">${[2023,2024,2025,2026].map(y=>`<option value="${y}" ${y===2025?'selected':''}>FY ${y}-${String(y+1).slice(2)}</option>`).join('')}</select><button class="btn pri" data-act="blankfy">Start blank year</button></div></div>`;
+  $('#t-data').innerHTML=h}
+const DESK=window.gstDesktop?{st:null,msg:'',busy:false,draft:''}:null;
+function deskCard(){const s=DESK.st;
+  return`<div class="card" style="margin-bottom:20px"><h3>AI settings (Claude)</h3><p class="note">AI review, reading financial statements and audit observations call Claude over the internet. Every other check works offline.</p>
+  <p class="st ${s?.stored||s?.env?'ok':''}">${s?(s.stored?'API key saved on this computer'+(s.encrypted?', encrypted':''):s.env?'Using the ANTHROPIC_API_KEY set on this computer':'No API key saved yet'):'Checking…'}</p>
+  <div class="row"><input type="password" id="d-key" placeholder="sk-ant-…" autocomplete="off" style="max-width:360px" value="${esc(DESK.draft||'')}"><button class="btn pri" data-act="dkey" ${DESK.busy?'disabled':''}>${DESK.busy?'Testing…':'Save and test'}</button>${s?.stored?'<button class="btn" data-act="dclear">Remove key</button>':''}</div>
+  <p class="note">${esc(DESK.msg||'Create a key in the Claude Console: console.anthropic.com, then API keys. If you use the Anthropic CLI, signing in with “ant auth login” also works.')}</p></div>`}
+async function deskKey(clear){
+  DESK.busy=true;renderAll();
+  try{
+    if(clear){await gstDesktop.ai.clearKey();DESK.msg='Key removed from this computer.'}
+    else{const r=await gstDesktop.ai.setKey(DESK.draft||$('#d-key')?.value||'');if(r.ok)DESK.draft='';
+      if(!r.ok)DESK.msg=r.error;else{const t=await gstDesktop.ai.test();DESK.msg=t.ok?'Key saved and working.':'Key saved, but the test failed: '+t.message}}
+    DESK.st=await gstDesktop.ai.status()}
+  catch(e){DESK.msg='Could not save the key: '+(e?.message||e)}
+  DESK.busy=false;renderAll()}
+function card(k){
+  const K=KINDS[k],R=RAW[k],n=D[k].length;
+  const ms=[...new Set(D[k].map(r=>r.m))].sort();
+  let st=n?`<span class="st ok">${n} ${k==='g3b'?'months':'rows'} · ${ml(ms[0])} – ${ml(ms[ms.length-1])}${R?.file?' · '+esc(R.file):META.sample?' · sample':''}</span>`:'<span class="st">Not loaded</span>';
+  if(R?.err)st=`<span class="st pos">${esc(R.file)}: ${esc(R.err)}</span>`;
+  if(R?.skip)st+=`<span class="st pos">${R.skip} rows skipped: no readable date or period.</span>`;
+  let mp='';
+  if(R?.parts){const P=R.parts[0],miss=K.req.filter(f=>P.map[f]==null),got=K.f.filter(f=>P.map[f]!=null).length;
+    mp=`<details ${miss.length?'open':''}><summary>Column mapping · ${got} of ${K.f.length} matched · sheet “${esc(P.sheet)}”${R.parts.length>1?' + '+R.parts.slice(1).map(p=>'“'+esc(p.sheet)+'”').join(', '):''}${miss.length?' · <b class="pos">missing '+miss.map(f=>FD[f][0]).join(', ')+'</b>':''}</summary>
+    <div class="map">${K.f.map(f=>`<label>${FD[f][0]}${K.req.includes(f)?' *':''}<select data-map="${k}" data-f="${f}"><option value="">Not in file</option>${P.heads.map((hd,j)=>hd?`<option value="${j}" ${P.map[f]===j?'selected':''}>${esc(hd)}</option>`:'').join('')}</select></label>`).join('')}</div></details>`}
+  return`<div class="card"><div><h3>${K.t}</h3><p class="note">${K.sub}</p></div>${st}
+  <label class="drop" data-drop="${k}"><input type="file" accept=".xlsx,.xls,.csv" data-file="${k}">Drop file here or <u>choose file</u></label>${mp}
+  ${n?`<div class="row"><button class="btn" data-act="clear" data-k="${k}">Clear ${K.t}</button></div>`:''}</div>`}
+const GF=[['out','tx','Taxable'],['out','i','Out IGST'],['out','c','Out CGST'],['out','s','Out SGST'],['out','e','Out Cess'],['itc','i','ITC IGST'],['itc','c','ITC CGST'],['itc','s','ITC SGST'],['itc','e','ITC Cess'],['','rv','4(B)(1) rev.']];
+function g3bGrid(){
+  return`<div class="mt"><h3>GSTR-3B figures</h3><p class="note" style="margin:4px 0 10px">Edit any cell. Use Table 4(A)(5) “All other ITC”: imports and reverse-charge ITC never appear in GSTR-2A/2B, so including them overstates the gap.</p>
+  <div class="scroll g3"><table><thead><tr><th>Month</th>${GF.map(f=>`<th class="n">${f[2]}</th>`).join('')}</tr></thead><tbody>
+  ${D.g3b.map((r,i)=>`<tr><td>${ml(r.m)}</td>${GF.map(([g,f])=>`<td class="n"><input type="text" inputmode="decimal" aria-label="${ml(r.m)} ${f}" data-g3="${i}" data-g="${g}" data-f="${f}" value="${Math.round((g?r[g][f]:r[f])||0)}"></td>`).join('')}</tr>`).join('')}
+  </tbody></table></div></div>`}
+
+/* ---------- 2A/2B vs 3B ---------- */
+function render2a(C){
+  const el=$('#t-itc-2a');
+  if(!C.a2){el.innerHTML=`<div class="lead"><div><h2>GSTR-2A/2B vs GSTR-3B</h2></div></div>`+need('GSTR-3B and GSTR-2A/2B');return}
+  const x=C.a2,fl=flagged(x,tol());
+  let h=`<div class="lead"><div><h2>${x.exp>0?rs(x.exp)+' more ITC claimed in 3B than suppliers reported':'ITC claimed is within GSTR-2A/2B'}</h2>
+  <p>Difference = GSTR-3B ITC − GSTR-2A/2B ITC, head-wise. Pink months exceed the tolerance${fl.length?': '+fl.join(', '):''}. Read the cumulative column, not single months: an invoice reported a month late evens out.</p></div></div>
+  ${bars(x.rows,'GSTR-2A/2B','GSTR-3B claimed','3B exceeds 2A/2B')}${cmpTable(x,'2A/2B','3B','Δ')}`;
+  if(C.m){const M=C.m;
+    const S=C.sup;
+    h+=`<div class="mt" id="supsec"><h3>Supplier-wise: ITC in 2A/2B vs ITC taken in books</h3>
+    <p class="note" style="margin:4px 0 12px;max-width:80ch">Difference = ITC taken (Purchase Register) − ITC reported by the supplier in 2A/2B, per GSTIN and tax head. <b class="pos">${rs(S.ex)}</b> taken in excess across ${S.cnt.ex} supplier${S.cnt.ex===1?'':'s'}${S.sh?`; <b>${rs(S.sh)}</b> available in 2A/2B but not taken across ${S.cnt.sh} supplier${S.cnt.sh===1?'':'s'}`:''}. Click a supplier to see its invoices.</p>
+    <div class="row" style="justify-content:space-between"><div class="seg" role="group">${[['ex','Excess taken'],['sh','Less taken'],['ok','Matched'],['all','All']].map(([k,t])=>`<button data-sf="${k}" aria-pressed="${SF===k}">${t} ${k==='all'?S.L.length:S.cnt[k]}</button>`).join('')}</div>
+    <input type="search" id="sq" placeholder="Search supplier or GSTIN" value="${esc(SQ)}" style="max-width:320px"></div>
+    <div id="stab" style="margin-top:12px">${supTable(S)}</div></div>`;
+    h+=`<div class="mt" id="invsec"><div><h3>Invoice match, books vs 2A/2B</h3><p class="note" style="margin:4px 0 12px">Matched on supplier GSTIN + invoice number (punctuation and leading zeros ignored).</p>
+    <div class="seg" role="group">${[['pr','Not in 2A/2B'],['mis','Value differs'],['ga','Only in 2A/2B'],['ok','Matched'],['all','All']].map(([k,t])=>`<button data-mf="${k}" aria-pressed="${MF===k}">${t} ${k==='all'?M.out.length:M.cnt[k]}</button>`).join('')}</div>
+    <input type="search" id="mq" placeholder="Search supplier, GSTIN or invoice" value="${esc(MQ)}" style="margin-top:10px"></div>
+    </div>`;
+    h+=`<div id="mtab" class="mt">${matchTable(M)}</div>`}
+  else h+=`<p class="note mt">Load the Purchase Register to see which invoices and suppliers cause the gap.</p>`;
+  el.innerHTML=h}
+const SST={ex:['Excess taken','r'],sh:['Less taken','b'],ok:['Matched','g']};
+function supTable(S){
+  const q=SQ.toLowerCase();
+  let L=S.L.filter(x=>SF==='all'||x.st===SF);
+  if(q)L=L.filter(x=>(x.n+' '+x.g).toLowerCase().includes(q));
+  if(SF==='sh')L=[...L].sort((a,b)=>a.d-b.d);
+  if(!L.length)return'<div class="empty">No suppliers in this view.</div>';
+  const T={A:Z(),P:Z(),d:0};L.forEach(x=>{for(const h of H){T.A[h]+=x.A[h];T.P[h]+=x.P[h]}T.d+=x.d});
+  const more=L.length>300;
+  const dh=(x,hs)=>hs.reduce((s,h)=>s+x.P[h]-x.A[h],0);
+  return`<div class="scroll"><table class="stack"><thead><tr><th>Supplier</th><th class="n">Invoices books / 2A</th><th class="n">ITC in 2A/2B</th><th class="n">ITC taken</th><th class="n">Difference</th><th class="n">IGST Δ</th><th class="n">CGST+SGST Δ</th><th>Status</th></tr></thead><tbody>
+  ${L.slice(0,300).map(x=>`<tr class="clk" data-sup="${esc(x.g)}" tabindex="0"><td data-l="Supplier">${esc(x.n||'—')}<div class="note">${esc(x.g||'GSTIN missing')}</div></td><td class="n" data-l="Invoices books / 2A">${x.nP} / ${x.nA}</td><td class="n" data-l="ITC in 2A/2B">${fmt(tot(x.A))}</td><td class="n" data-l="ITC taken">${fmt(tot(x.P))}</td><td class="n ${cls(x.d)}" data-l="Difference">${sg(x.d)}</td><td class="n ${cls(dh(x,['i']))}" data-l="IGST Δ">${sg(dh(x,['i']))}</td><td class="n ${cls(dh(x,['c','s']))}" data-l="CGST+SGST Δ">${sg(dh(x,['c','s']))}</td><td data-l="Status"><span class="pill ${SST[x.st][1]}">${SST[x.st][0]}</span>${!tot(x.A)&&tot(x.P)?'<div class="note">Not in 2A/2B at all</div>':!tot(x.P)&&tot(x.A)?'<div class="note">Not booked at all</div>':''}</td></tr>`).join('')}
+  <tr class="tot"><td>Total (${L.length} suppliers)</td><td></td><td class="n">${fmt(tot(T.A))}</td><td class="n">${fmt(tot(T.P))}</td><td class="n ${cls(T.d)}">${sg(T.d)}</td><td></td><td></td><td></td></tr></tbody></table></div>${more?'<p class="note">Showing 300. Search or export to Excel for all.</p>':''}`}
+function supRecon(){
+  const o=new Map();
+  const add=(r,k)=>{const g=r.gstin||'';let x=o.get(g);if(!x){x={g,n:'',P:Z(),A:Z(),sP:new Set(),sA:new Set()};o.set(g,x)}if(!x.n&&r.name)x.n=r.name;const t=x[k];t.tx+=r.tx;for(const h of H)t[h]+=r[h];x['s'+k].add(normInv(r.inv))};
+  D.pr.forEach(r=>add(r,'P'));D.g2a.forEach(r=>add(r,'A'));
+  const T=tol(),cnt={ex:0,sh:0,ok:0};let ex=0,sh=0;
+  const L=[...o.values()].map(x=>{const d=tot(x.P)-tot(x.A),st=d>T?'ex':d<-T?'sh':'ok';cnt[st]++;if(st==='ex')ex+=d;if(st==='sh')sh-=d;return{g:x.g,n:x.n,P:x.P,A:x.A,nP:x.sP.size,nA:x.sA.size,d,st}}).sort((a,b)=>b.d-a.d);
+  return{L,cnt,ex,sh}}
+const MST={ok:['Matched','g'],mis:['Value differs','r'],pr:['Not in 2A/2B','r'],ga:['Only in 2A/2B','b']};
+function matchTable(M){
+  const q=MQ.toLowerCase();
+  let L=M.out.filter(x=>(MF==='all'||x.st===MF));
+  if(q)L=L.filter(x=>{const r=x.p||x.a;return(r.name+' '+r.gstin+' '+r.inv+' '+(x.a?.inv||'')).toLowerCase().includes(q)});
+  L.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+  const more=L.length>300;L=L.slice(0,300);
+  if(!L.length)return'<div class="empty">Nothing in this view.</div>';
+  return`<div class="scroll"><table class="stack"><thead><tr><th>Status</th><th>Supplier</th><th>Invoice</th><th>Month</th><th class="n">ITC in books</th><th class="n">ITC in 2A/2B</th><th class="n">Difference</th></tr></thead><tbody>
+  ${L.map(x=>{const r=x.p||x.a;return`<tr><td data-l="Status"><span class="pill ${MST[x.st][1]}">${MST[x.st][0]}</span>${x.how&&x.how!=='Exact'?`<div class="note">${x.how}</div>`:''}</td><td data-l="Supplier">${esc(r.name||'—')}<div class="note">${esc(r.gstin)}</div></td><td data-l="Invoice">${esc(r.inv)}${x.a&&x.p&&x.a.inv!==x.p.inv?`<div class="note">2A: ${esc(x.a.inv)}</div>`:''}</td><td data-l="Month">${ml(r.m)}</td><td class="n" data-l="ITC in books">${x.p?fmt(tot(x.p)):'—'}</td><td class="n" data-l="ITC in 2A/2B">${x.a?fmt(tot(x.a)):'—'}</td><td class="n ${cls(x.d)}" data-l="Difference">${sg(x.d)}</td></tr>`}).join('')}</tbody></table></div>${more?'<p class="note">Showing the 300 largest. Export to Excel for all rows.</p>':''}`}
+
+/* ---------- GSTR-1 vs 3B ---------- */
+function renderG1(C){
+  const el=$('#t-gstr1');
+  if(!C.g1){el.innerHTML=`<div class="lead"><div><h2>GSTR-1 vs GSTR-3B</h2></div></div>`+need('GSTR-1 and GSTR-3B');return}
+  const x=C.g1,fl=flagged(x,tol()),txd=x.T.d.tx;
+  el.innerHTML=`<div class="lead"><div><h2>${x.exp>0?rs(x.exp)+' of output tax declared in GSTR-1 but not paid in 3B':'Output tax paid in 3B covers GSTR-1'}</h2>
+  <p>Difference = GSTR-1 liability − GSTR-3B 3.1(a), head-wise. A positive figure is short payment${fl.length?' (in '+fl.join(', ')+')':''}; a negative figure is tax paid in excess or GSTR-1 under-reported. Taxable value gap for the period: <b class="${cls(txd)}">${sg(txd)}</b>.</p></div></div>
+  ${bars(x.rows,'Paid in 3B','Per GSTR-1','Short paid in 3B')}${cmpTable(x,'3B tax','GSTR-1 tax','Δ')}
+  <p class="note mt">Common causes: invoices added in GSTR-1 amendments after 3B was filed, credit notes in 3B but not GSTR-1, and advances taxed in 3B but adjusted in GSTR-1 Table 11.</p>`}
+
+/* ---------- Purchase Register vs 3B ---------- */
+function renderPR(C){
+  const el=$('#t-pr');
+  if(!C.prc){el.innerHTML=`<div class="lead"><div><h2>Purchase Register vs GSTR-3B</h2></div></div>`+need('GSTR-3B and the Purchase Register');return}
+  const x=C.prc,fl=flagged(x,tol());
+  el.innerHTML=`<div class="lead"><div><h2>${x.exp>0?rs(x.exp)+' of ITC claimed in 3B is not in the books':'ITC claimed in 3B is supported by the books'}</h2>
+  <p>Difference = GSTR-3B ITC − ITC in the Purchase Register, head-wise. Positive months${fl.length?' ('+fl.join(', ')+')':''} mean credit was taken without a booked invoice; negative months are ITC in the books not yet claimed (check the Section 16(4) time limit: 30 November after the year ends).</p></div></div>
+  ${bars(x.rows,'Purchase Register','GSTR-3B claimed','3B exceeds books')}${cmpTable(x,'Books','3B','Δ')}
+  <div class="grid2 mt">${H.map(h=>`<div class="card"><span class="note">${HN[h]}: 3B − books</span><span style="font-size:28px;font-weight:300" class="${cls(x.T.d[h])}">${sg(x.T.d[h])}</span><span class="note">Books ${fmt(x.T.a[h])} · 3B ${fmt(x.T.b[h])}</span></div>`).join('')}</div>`}
+
+/* ---------- Blocked ITC ---------- */
+function renderBlocked(C){
+  const el=$('#t-blocked');
+  if(!C.b){el.innerHTML=`<div class="lead"><div><h2>Blocked ITC u/s 17(5)</h2></div></div>`+need('the Purchase Register (with item descriptions)');return}
+  const B=C.b,cats=Object.entries(B.by).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...cats.map(c=>c[1]));
+  const nf=D.pr.filter(r=>eff(r).b).length,dis=D.pr.filter(r=>r.ai&&(!!r.au!==r.ai.b)).length;
+  let h=`<div class="lead"><div><h2>${rs(B.total)} of ITC claimed on items blocked by Section 17(5)</h2>
+  <p>${nf} purchase lines are flagged from description and HSN/SAC. Check each one: exceptions apply (vehicles carrying goods, food or insurance the law obliges you to provide, onward supply of the same category).${B.rev?` GSTR-3B already reverses ${rs(B.rev)} in 4(B)(1), leaving <b class="pos">${rs(B.exp)}</b> to reverse.`:''}</p></div></div>
+  <div class="split"><div class="cats">${cats.length?cats.map(([c,v])=>`<div class="cat"><span>${esc(CAT[c]?.[0]||c)} <span class="note">${CAT[c]?.[1]||''}</span></span><span class="rb"><i style="width:${v/mx*100}%"></i></span><span class="v">${rs(v)}</span></div>`).join(''):'<p class="note">No blocked items found.</p>'}</div>
+  <div class="card"><h3>Second opinion from AI</h3><p class="note">Claude reads every distinct item description with your nature of business and marks what is blocked, with a reason. Your own decisions always win.</p>
+  <div class="row"><button class="btn pri" data-act="ai" ${!SAMPLE||aiBusy?'disabled':''}>${aiBusy?'Reviewing…':D.pr.some(r=>r.ai)?'Review again with AI':'Review all items with AI'}</button>${D.pr.some(r=>r.ai)?'<button class="btn" data-act="aiclear">Clear AI results</button>':''}</div>
+  <p class="note" id="aimsg">${esc(aiMsg||(SAMPLE?'Item descriptions, HSN and supplier names are sent to Claude. Amounts are not.':'AI review works when this page is open in Claude.'))}</p></div></div>
+  <div class="row mt" style="justify-content:space-between"><div class="seg" role="group">${[['flag','Blocked',nf],['dis','Rule and AI disagree',dis],['all','All lines',D.pr.length]].map(([k,t,n])=>`<button data-bf="${k}" aria-pressed="${BF===k}">${t} ${n}</button>`).join('')}</div>
+  <input type="search" id="bq" placeholder="Search item, supplier, HSN" value="${esc(BQ)}" style="max-width:320px"></div>
+  <div id="btab" style="margin-top:12px">${blockTable()}</div>`;
+  el.innerHTML=h}
+function blockTable(){
+  const q=BQ.toLowerCase();
+  let L=D.pr.map((r,i)=>({r,i,e:eff(r)}));
+  if(BF==='flag')L=L.filter(x=>x.e.b);else if(BF==='dis')L=L.filter(x=>x.r.ai&&(!!x.r.au!==x.r.ai.b));
+  if(q)L=L.filter(({r})=>(r.desc+' '+r.name+' '+r.hsn+' '+r.gstin+' '+r.inv).toLowerCase().includes(q));
+  L.sort((a,b)=>(b.e.b-a.e.b)||tot(b.r)-tot(a.r));
+  const more=L.length>400;L=L.slice(0,400);
+  if(!L.length)return'<div class="empty">Nothing in this view.</div>';
+  return`<div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Supplier</th><th class="n">ITC</th><th>Category</th><th>Basis</th><th>Decision</th></tr></thead><tbody>
+  ${L.map(({r,i,e})=>`<tr class="${e.b?'isb':''}"><td class="desc" data-l="Item">${esc(r.desc||'—')}<small>${r.hsn?'HSN/SAC '+esc(r.hsn)+' · ':''}${esc(r.inv)} · ${esc(r.date||ml(r.m))}</small></td><td data-l="Supplier">${esc(r.name||r.gstin)}</td><td class="n ${e.b?'pos':''}" data-l="ITC">${fmt(tot(r))}</td>
+  <td data-l="Category">${e.c?`${esc(CAT[e.c][0])}<div class="note">${CAT[e.c][1]}</div>`:'<span class="note">—</span>'}</td>
+  <td class="why" data-l="Basis">${r.au?`Rule (${r.au.conf}): ${esc(r.au.why)}`:'No rule hit'}${r.ai?`<br>AI: ${r.ai.b?'<b class="pos">blocked</b>':'<b class="neg">allowed</b>'}, ${esc(r.ai.w)}`:''}</td>
+  <td data-l="Decision"><select class="dec" data-dec="${i}" aria-label="Decision"><option value="" ${!r.dec?'selected':''}>Auto: ${e.b&&!r.dec?'Blocked':(!r.dec?'Allowed':'')}</option><option value="B" ${r.dec==='B'?'selected':''}>Blocked</option><option value="A" ${r.dec==='A'?'selected':''}>Allowed</option></select></td></tr>`).join('')}
+  </tbody></table></div>${more?'<p class="note">Showing the first 400. Narrow with search, or export to Excel.</p>':''}`}
+
+/* ---------- Gross profit ---------- */
+function gpScale(G){
+  const mx=Math.max(10,Math.ceil(Math.max(G.hi??0,G.pct,G.prev??0)*1.25/10)*10),p=v=>Math.min(100,Math.max(0,v/mx*100));
+  const step=mx<=40?5:10,ticks=[];for(let t=0;t<=mx;t+=step)ticks.push(t);
+  return`<div class="gps"><div class="gpt">${G.lo!=null&&G.hi!=null?`<div class="gband" style="left:${p(G.lo)}%;width:${p(G.hi)-p(G.lo)}%"><span>Expected ${G.lo}–${G.hi}%</span></div>`:''}
+  ${G.prev!=null?`<div class="mk pv ${p(G.prev)>70?'l':''}" style="left:${p(G.prev)}%"><b>Last year ${G.prev.toFixed(1)}%</b></div>`:''}
+  <div class="mk ${p(G.pct)>70?'l':''}" style="left:${p(G.pct)}%"><b>This year ${G.pct.toFixed(1)}%</b></div></div>
+  <div class="gpx">${ticks.map(t=>`<span style="left:${p(t)}%">${t}%</span>`).join('')}</div></div>`}
+function renderGP(C){
+  const G=C.gp,F=META.fin,nm=G?.ind?.[1]||(F.ind==='custom'?'your range':'');
+  let r;
+  if(!G)r=`<div class="lead"><div><h2>Gross profit vs the business profile</h2><p>Drop the financial statements below, or type the five figures. Gross profit comes from the Statement of Profit and Loss; closing stock from the Balance Sheet.</p></div></div>`;
+  else{
+    const head=G.st==='low'?`Gross profit ${G.pct.toFixed(1)}% is below the ${G.lo}–${G.hi}% expected for ${esc(nm)}`:G.st==='high'?`Gross profit ${G.pct.toFixed(1)}% is above the ${G.lo}–${G.hi}% expected for ${esc(nm)}`:G.st==='ok'?`Gross profit ${G.pct.toFixed(1)}% is within the ${G.lo}–${G.hi}% expected for ${esc(nm)}`:`Gross profit is ${G.pct.toFixed(1)}%. Pick a business profile to judge it`;
+    const why=G.st==='low'?`A thin margin is the first thing an officer tests for suppressed sales or inflated purchases (bogus ITC). At ${G.lo}% the same cost of goods would support turnover of ${rs(G.cogs/(1-G.lo/100))}: <b class="pos">${rs(G.gap)}</b> more than booked, which at the effective output rate of ${(G.rate*100).toFixed(1)}% is <b class="pos">${rs(G.tax)}</b> of GST. An indicator to explain, not a demand.`
+      :G.st==='high'?`A margin above the band suggests purchases made without invoices (no ITC, but stock and sales exist), closing stock overstated, or sales booked without matching cost. Check the stock valuation and cash purchases.`
+      :G.st==='ok'?`No margin-based red flag. Turnover and purchase reconciliation below still applies.`:'';
+    const drop=G.prev!=null&&G.prev-G.pct>=3?` The margin fell ${(G.prev-G.pct).toFixed(1)} points from last year’s ${G.prev.toFixed(1)}%; expect to explain that in scrutiny.`:'';
+    const rows=[
+      ['Revenue from operations',G.rev,null,''],
+      ['Cost of goods sold',G.cogs,null,'Opening stock + purchases + direct expenses − closing stock'],
+      ['Gross profit',G.gp,null,G.pct.toFixed(2)+'% of revenue'],
+      ['Turnover: books − GSTR-3B 3.1(a)',G.b3tx==null?null:G.rev-G.b3tx,1,'Positive: turnover in books not offered to tax. Explain exports, exempt and non-GST income (3.1(b), (c), (e)) before calling it short.'],
+      ['Turnover: books − GSTR-1',G.g1tx==null?null:G.rev-G.g1tx,1,'Same test against GSTR-1; this is the GSTR-9C reconciliation.'],
+      ['Purchases: books − Purchase Register (taxable)',G.prtx==null?null:num(F.purch)-G.prtx,0,'The Purchase Register also holds services and capital goods. Books well above it point to imports, unregistered suppliers or ITC not claimed.'],
+      ['Closing stock holding',null,null,G.days==null?'':`${Math.round(G.days)} days of cost of goods sold`]];
+    r=`<div class="lead"><div><h2>${head}</h2><p>${why}${drop}</p></div></div>${gpScale(G)}
+    <div class="scroll"><table class="stack"><thead><tr><th>Item</th><th class="n">Amount (₹)</th><th>Reading</th></tr></thead><tbody>
+    ${rows.map(([t,v,s,n])=>`<tr><td data-l="Item">${t}</td><td class="n ${s&&v!=null?cls(v):''}" data-l="Amount">${v==null?(s!=null?'Needs GST data':'—'):(s?sg(v):fmt(v))}</td><td class="why" data-l="Reading" style="max-width:none">${esc(n)}</td></tr>`).join('')}</tbody></table></div>`}
+  $('#gpres').innerHTML=r;
+  if(document.activeElement&&$('#gpin').contains(document.activeElement))return;
+  $('#gpin').innerHTML=`<div class="grid2"><div class="card"><h3>Financial statements</h3><p class="note">Drop the audited statements as PDF, Excel or a photo. Claude reads the Profit and Loss and the inventory note and fills these figures. Check them before relying on them.</p>
+    <label class="drop" data-drop="fin"><input type="file" accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp" data-file="fin">${finBusy?'Reading…':'Drop statements here or <u>choose file</u>'}</label>
+    <p class="note">${esc(finMsg||(SAMPLE?(F.src?'Last read: '+F.src:'Figures stay in this browser; the file’s text is sent to Claude only to read it.'):'Reading files works when this page is open in Claude. You can type the figures now.'))}</p>
+    <div class="fin">${FINF.map(([k,l])=>`<label>${l}<input type="text" ${k==='fy'?'':'inputmode="decimal"'} data-fin="${k}" value="${esc(k==='fy'?F[k]:F[k]===''?'':Math.round(num(F[k])))}"></label>`).join('')}</div>
+    ${F.notes?`<p class="note">${esc(F.notes)}</p>`:''}</div>
+  <div class="card"><h3>Business profile</h3><p class="note">The expected margin for this kind of business. Ranges are indicative; the client’s own past years are the better yardstick.</p>
+    <label class="note">Profile<select data-fin="ind"><option value="">Choose a profile</option>${IND.map(x=>`<option value="${x[0]}" ${F.ind===x[0]?'selected':''}>${esc(x[1])}${x[2]!=null?` · ${x[2]}–${x[3]}%`:''}</option>`).join('')}</select></label>
+    <div class="fin"><label>Expected GP from (%)<input type="text" inputmode="decimal" data-fin="lo" value="${esc(F.lo!==''?F.lo:G?.lo??'')}"></label><label>to (%)<input type="text" inputmode="decimal" data-fin="hi" value="${esc(F.hi!==''?F.hi:G?.hi??'')}"></label><label>Last year’s GP (%)<input type="text" inputmode="decimal" data-fin="prev" value="${esc(F.prev)}"></label></div>
+    <div class="row"><button class="btn" data-act="finrange" ${!SAMPLE||finBusy?'disabled':''}>Ask AI for the expected range</button></div>
+    ${F.basis?`<p class="note">${esc(F.basis)}</p>`:''}</div></div>`}
+
+async function loadScript(src){await new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej({message:'Could not load the PDF reader. Check your connection.'});document.head.appendChild(s)})}
+let pdfP=null;
+function loadPdf(){return pdfP||(pdfP=(async()=>{const B='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';await loadScript(B+'pdf.worker.min.js');await loadScript(B+'pdf.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js';return window.pdfjsLib})().catch(e=>{pdfP=null;throw e}))}
+async function finExtract(_,file){
+  if(!SAMPLE){finMsg='Reading statements works when this page is open in Claude. Type the figures instead.';renderAll();return}
+  if(finBusy)return;finBusy=true;finMsg='Reading '+file.name+'…';renderAll();
+  try{
+    let text='',imgs=[];const n=file.name.toLowerCase();
+    const lim=await Promise.resolve(SAMPLE.limits?.()).catch(()=>null);
+    if(n.endsWith('.pdf')){
+      const L=await loadPdf(),doc=await L.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+      for(let i=1;i<=Math.min(doc.numPages,40);i++){const tc=await(await doc.getPage(i)).getTextContent();text+=`\n--- page ${i} ---\n`+tc.items.map(t=>t.str+(t.hasEOL?'\n':' ')).join('')}
+      if(text.replace(/--- page \d+ ---|\s/g,'').length<40){
+        if(!lim?.images)throw{message:'This PDF is a scan with no text. Type the figures, or open the page in Claude where scans can be read.'};
+        for(let i=1;i<=Math.min(doc.numPages,lim.images.maxCount,8);i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1.6}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;imgs.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.85)))}
+        text=''}}
+    else if(/\.(png|jpe?g|webp)$/.test(n)){if(!lim?.images)throw{message:'Photos can’t be read in this view. Type the figures instead.'};imgs=[file]}
+    else{if(!window.XLSX)throw{message:'The spreadsheet reader did not load.'};const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});text=wb.SheetNames.map(s=>'--- sheet '+s+' ---\n'+XLSX.utils.sheet_to_csv(wb.Sheets[s],{blankrows:false})).join('\n')}
+    const p=`Extract figures from the financial statements of an Indian business (Schedule III, Tally or proprietor format)${imgs.length?' shown in the attached page images':''}. Use the CURRENT-year column.
+Return ONLY JSON: {"fy":"<e.g. 2025-26>","rev":<revenue from operations / sales, net of GST and returns>,"open":<opening inventory of finished goods, work-in-progress and stock-in-trade>,"purch":<cost of materials consumed plus purchases of stock-in-trade; for a trader, purchases net of returns>,"direct":<direct and manufacturing expenses: wages, power and fuel, freight inward, job work, consumables, factory overheads; 0 if none>,"close":<closing inventory, same basis as open>,"prevgp":<previous-year gross profit as % of revenue computed the same way from the comparative column, or null>,"notes":"<two sentences: units converted, what each figure includes, any assumption>"}.
+All amounts in absolute rupees: convert figures stated in thousands, lakhs or crores. Cost of materials consumed already nets raw-material stock, so open and close then hold only finished goods, WIP and stock-in-trade. If only 'changes in inventories' is given and the note does not split it, put that change in open, 0 in close and say so.${text?'\n\nStatements text:\n'+text.slice(0,Math.min(150000,(lim?.maxPromptBytes||262144)-6000)):''}`;
+    const o=await SAMPLE.json(p,{modelTier:'default',...(imgs.length?{images:imgs}:{})});
+    const F=META.fin;for(const k of['rev','open','purch','direct','close'])if(o?.[k]!=null&&isFinite(+o[k]))F[k]=Math.round(+o[k]);
+    if(o?.fy)F.fy=String(o.fy).slice(0,12);
+    if(o?.prevgp!=null&&isFinite(+o.prevgp))F.prev=(+o.prevgp).toFixed(1);
+    F.notes=String(o?.notes||'').slice(0,600);F.src=file.name;
+    if(!F.ind)F.ind=guessInd(META.biz);
+    finMsg='Read from '+file.name+'. Check each figure against the statements.';
+  }catch(e){finMsg=e?.code==='not_granted'?'AI access was declined for this page.':e?.code==='rate_limited'?'AI is busy. Try again in a minute.':(e?.message||'Could not read that file.')}
+  finBusy=false;save();renderAll()}
+async function finRange(){
+  if(!SAMPLE||finBusy)return;finBusy=true;finMsg='';renderAll();
+  const F=META.fin,G=LAST?.gp;
+  try{
+    const o=await SAMPLE.json(`You are an Indian chartered accountant. Business: "${META.biz||IND.find(x=>x[0]===F.ind)?.[1]||'not stated'}"${G?`, annual revenue about ₹${fmt(G.rev)}`:''}.
+What gross profit margin range is typical in India for this business, with gross profit = revenue − (opening stock + purchases + direct/manufacturing expenses − closing stock)? Give a realistic band an assessing officer or auditor would accept without questions.
+Reply with ONLY JSON: {"lo":<number>,"hi":<number>,"basis":"<two sentences: what drives the margin for this business and what would push it outside the band>"}`,{modelTier:'default'});
+    if(isFinite(+o?.lo)&&isFinite(+o?.hi)){F.lo=String(+o.lo);F.hi=String(+o.hi);F.basis='AI: '+String(o.basis||'').slice(0,500)}
+  }catch(e){F.basis=e?.code==='not_granted'?'AI access was declined for this page.':'AI could not answer: '+(e?.message||'error')}
+  finBusy=false;save();renderAll()}
+
+/* ---------- Report ---------- */
+/* ---------- liability: tax + interest + penalty ---------- */
+const LIAB0={to:'',ir:'18',pr:'15'};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pDate=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const dl=d=>String(d.getDate()).padStart(2,'0')+' '+MN[d.getMonth()]+' '+d.getFullYear();
+const due=m=>{const[y,mm]=m.split('-').map(Number);return new Date(y,mm,20)};
+function serCmp(x){if(!x)return null;const cum=Z();return x.rows.map(r=>{for(const h of H)cum[h]+=r.d[h];return{m:r.m,E:H.reduce((s,h)=>s+Math.max(0,cum[h]),0)}})}
+function serBlocked(){const by={};D.pr.forEach(r=>{if(eff(r).b)by[r.m]=(by[r.m]||0)+tot(r)});D.g3b.forEach(r=>{if(r.rv)by[r.m]=(by[r.m]||0)-r.rv});let c=0;return Object.keys(by).sort().map(m=>{c+=by[m];return{m,E:Math.max(0,c)}})}
+function liability(C){
+  const L={...LIAB0,...(META.liab||{})},to=pDate(L.to)||pDate(today()),ir=num(L.ir)/100,pr=num(L.pr)/100;
+  const bcats=C.b?[...new Set(Object.keys(C.b.by).map(c=>CAT[c]?.[1]).filter(Boolean))].join('; '):'';
+  const PEN='Sec 74(5) / Sec 74A (FY 2024-25 onwards): reduced penalty when tax and interest are paid before a notice';
+  const defs=[
+    {id:'itc-2a',t:'Excess ITC over GSTR-2A/2B',sec:'Sec 16(2)(aa) CGST Act; Rule 36(4) CGST Rules: ITC on invoices the supplier has not reported',isec:'Sec 50(3) r/w Rule 88B',ser:serCmp(C.a2)},
+    {id:'pr',t:'Excess ITC over Purchase Register',sec:'Sec 16(1) & 16(2)(a): ITC taken without a tax invoice recorded in the books; Rule 36(1)',isec:'Sec 50(3) r/w Rule 88B',ser:serCmp(C.prc)},
+    {id:'gstr1',t:'Output tax short-paid (GSTR-1 vs 3B)',sec:'Sec 39(1) & 49: tax declared in GSTR-1 not paid through GSTR-3B; recoverable directly u/s 75(12)',isec:'Sec 50(1)',ser:serCmp(C.g1)},
+    {id:'blocked',t:'Blocked ITC claimed',sec:'Sec 17(5)'+(bcats?' – '+bcats:'')+': credit barred on these inward supplies',isec:'Sec 50(3) r/w Rule 88B',ser:C.b?serBlocked():null}];
+  const items=defs.filter(d=>d.ser).map(d=>{
+    const sch=d.ser.map((s,k)=>{const f=due(s.m),t2=k+1<d.ser.length?due(d.ser[k+1].m):to,days=Math.max(0,Math.round((t2-f)/864e5));return{m:s.m,E:s.E,f,t:t2,days,i:s.E*ir*days/365}});
+    const tax=d.ser.length?d.ser[d.ser.length-1].E:0,int=sch.reduce((a,x)=>a+x.i,0),pen=tax*pr;
+    const live=sch.filter(x=>x.E>0.5);
+    return{...d,sch,tax,int,pen,total:tax+int+pen,period:live.length?ml(live[0].m)+' – '+ml(live[live.length-1].m):'—',pensec:PEN}});
+  const sum=k=>items.reduce((a,x)=>a+x[k],0);
+  return{items,L,to,tax:sum('tax'),int:sum('int'),pen:sum('pen'),total:sum('total')}}
+
+/* ---------- Discrepancy report ---------- */
+function renderReport(C){
+  const Q=C.liab,L=Q.L;
+  const act=Object.fromEntries(C.checks.map(c=>[c.id,c.act]));
+  $('#t-report').innerHTML=`<div class="lead"><div><h2>${Q.tax>0.5?rs(Q.total)+' payable to regularise the discrepancies':'No discrepancy found in the checks run'}</h2>
+  <p>Tax ${rs(Q.tax)} + interest @${esc(L.ir)}% ${rs(Q.int)} + penalty @${esc(L.pr)}% ${rs(Q.pen)}, interest worked out to ${dl(Q.to)}. Interest runs month by month on the excess outstanding, from each GSTR-3B due date (20th of the next month) until the next return or the date chosen.</p></div>
+  <div class="row"><button class="btn pri" data-act="xlsx">Export audit workbook (.xlsx)</button></div></div>
+  ${xMsg?`<div class="banner">${esc(xMsg)}</div>`:''}
+  <div class="settings" style="max-width:720px"><label>Interest worked out to<input type="date" id="l-to" value="${esc(L.to||today())}"></label><label>Interest rate (% a year)<input type="text" inputmode="decimal" id="l-ir" value="${esc(L.ir)}"></label><label>Penalty rate (% of tax)<input type="text" inputmode="decimal" id="l-pr" value="${esc(L.pr)}"></label></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Discrepancy</th><th>Section / rule violated</th><th>Period</th><th class="n">Tax</th><th class="n">Interest</th><th class="n">Penalty</th><th class="n">Total</th></tr></thead><tbody>
+  ${Q.items.map(x=>`<tr><td data-l="Discrepancy"><a href="#${x.id}">${x.t}</a><div class="note">${x.tax>0.5?esc(act[x.id]):'Nothing to pay'}</div></td><td class="why" data-l="Violated" style="max-width:30ch">${esc(x.sec)}<div>Interest: ${x.isec}</div></td><td data-l="Period">${x.period}</td><td class="n ${x.tax>0.5?'pos':''}" data-l="Tax">${fmt(x.tax)}</td><td class="n" data-l="Interest">${fmt(x.int)}</td><td class="n" data-l="Penalty">${fmt(x.pen)}</td><td class="n" data-l="Total"><b>${fmt(x.total)}</b></td></tr>`).join('')}
+  ${C.checks.filter(c=>c.v==null).map(c=>`<tr><td data-l="Discrepancy">${c.t}</td><td class="why" data-l="Violated">${c.sec}</td><td colspan="5" class="note" data-l="Status">Not run: load ${c.need}.</td></tr>`).join('')}
+  <tr class="tot"><td>Total</td><td></td><td></td><td class="n">${fmt(Q.tax)}</td><td class="n">${fmt(Q.int)}</td><td class="n">${fmt(Q.pen)}</td><td class="n">${fmt(Q.total)}</td></tr></tbody></table></div>
+  <div class="mt note" style="max-width:85ch;display:grid;gap:6px">
+  <p><b>Penalty @${esc(L.pr)}%:</b> ${Q.items[0]?.pensec||''}. Where there is no fraud or suppression (Sec 73 / 74A), penalty is 10% of tax or ₹10,000, whichever is higher, and nil if paid within the time allowed after the notice, so 15% is the conservative figure.</p>
+  <p><b>Interest on ITC:</b> under Rule 88B, interest u/s 50(3) applies only to ITC wrongly availed <i>and utilised</i>. If the electronic credit ledger never dropped below the excess, interest may be nil; the figure here assumes it was used from the return’s due date.</p>
+  <p><b>Overlap:</b> the four lines can count the same credit twice (a blocked invoice missing from 2A/2B shows in both). Before paying through DRC-03, remove overlaps invoice by invoice.</p></div>
+  <h3 class="mt">Month-wise interest working</h3>
+  ${Q.items.filter(x=>x.tax>0.5||x.int>0.5).map(x=>`<details style="margin-top:10px"><summary>${x.t}: interest ${rs(x.int)}</summary><div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Return period</th><th class="n">Excess outstanding</th><th>From</th><th>To</th><th class="n">Days</th><th class="n">Interest</th></tr></thead><tbody>${x.sch.map(s=>`<tr><td data-l="Period">${ml(s.m)}</td><td class="n" data-l="Outstanding">${fmt(s.E)}</td><td data-l="From">${dl(s.f)}</td><td data-l="To">${dl(s.t)}</td><td class="n" data-l="Days">${s.days}</td><td class="n" data-l="Interest">${fmt(s.i)}</td></tr>`).join('')}</tbody></table></div></details>`).join('')||'<p class="note">No interest.</p>'}
+  ${C.gp?`<h3 class="mt">Financial indicator (not in the total)</h3><div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Indicator</th><th class="n">Actual</th><th class="n">Expected</th><th class="n">Implied GST</th></tr></thead><tbody><tr><td data-l="Indicator"><a href="#gp">Gross profit margin</a></td><td class="n ${C.gp.st==='low'?'pos':''}" data-l="Actual">${C.gp.pct.toFixed(1)}%</td><td class="n" data-l="Expected">${C.gp.lo!=null?C.gp.lo+'–'+C.gp.hi+'%':'Not set'}</td><td class="n ${C.gp.tax>0?'pos':''}" data-l="Implied GST">${C.gp.tax>0?rs(C.gp.tax):'—'}</td></tr></tbody></table></div>`:''}
+  <div class="mt"><div class="row" style="justify-content:space-between"><h3>Audit observations</h3><button class="btn" data-act="aisum" ${!SAMPLE||aiBusy?'disabled':''}>${META.aiSum?'Redraft with AI':'Draft with AI'}</button></div>
+  <p class="note" style="margin:4px 0 12px">${SAMPLE?'Claude drafts observations from the figures above, ready to paste into your audit report.':'Drafting works when this page is open in Claude.'}</p>
+  ${META.aiSum?`<div class="aisum" id="aisum">${esc(META.aiSum)}</div>`:'<div class="aisum note" id="aisum">No draft yet.</div>'}</div>`}
+
+function renderAll(){
+  const C=LAST=compute();
+  renderTop(C);
+  if(!(document.activeElement?.dataset?.g3))renderData();
+  render2a(C);renderG1(C);renderPR(C);renderBlocked(C);renderGP(C);renderReport(C);
+  document.querySelectorAll('[data-tab]').forEach(s=>s.hidden=s.id!=='t-'+TAB)}
+
+/* ---------- AI ---------- */
+function aiPrompt(items){
+  return`You are a senior Indian GST auditor. Taxpayer's nature of business: "${META.biz||'not stated'}".
+For each purchase-register line below, decide whether input tax credit is BLOCKED under Section 17(5) of the CGST Act, 2017, or is otherwise not used in the course or furtherance of business (Section 16(1)).
+Apply the exceptions: motor vehicles for transport of goods, for further supply of vehicles, passenger transport or driving training; food, cab, insurance or travel that the employer must provide under a law in force; inward supplies used for an outward taxable supply of the same category; works contract used for further supply of works contract; plant and machinery is not immovable property. Do not block ordinary raw materials, tooling, packing, utilities, professional, IT, security or freight services.
+Category codes: mv (motor vehicles, their repair/servicing/insurance), food (food, beverages, outdoor catering), health (beauty, health, cosmetic/plastic surgery), club (club, health or fitness membership), cab (rent-a-cab, life or health insurance), travel (employee leave or home travel concession, holidays), build (works contract or goods/services for construction of immovable property on own account), gift (gifts, free samples, goods lost, stolen, destroyed or written off), personal (personal consumption), csr (CSR), demand (tax paid under s.74, 129, 130), nb (other not for business).
+Reply with ONLY a JSON array, one object per line: {"id":<id>,"b":true|false,"c":"<code, or empty if not blocked>","w":"<reason in at most 15 words>"}.
+Lines:
+${JSON.stringify(items)}`}
+async function aiReview(){
+  if(!SAMPLE||aiBusy)return;aiBusy=true;
+  const uniq=new Map();
+  D.pr.forEach((r,i)=>{if(!r.desc&&!r.hsn)return;const k=(r.desc+'|'+r.hsn).toLowerCase();if(!uniq.has(k))uniq.set(k,{d:r.desc.slice(0,160),h:r.hsn,s:(r.name||'').slice(0,60),ids:[i]});else uniq.get(k).ids.push(i)});
+  const list=[...uniq.values()];let done=0;
+  for(let b=0;b<list.length;b+=50){
+    const chunk=list.slice(b,b+50);aiMsg=`Reviewing items ${done+1}–${done+chunk.length} of ${list.length}…`;renderAll();
+    try{
+      const res=await SAMPLE.json(aiPrompt(chunk.map((x,j)=>({id:j,desc:x.d,hsn:x.h,supplier:x.s}))),{modelTier:'default'});
+      (Array.isArray(res)?res:[]).forEach(o=>{const x=chunk[+o.id];if(!x)return;const c=CAT[o.c]?o.c:(o.b?'nb':'');x.ids.forEach(i=>{D.pr[i].ai={b:!!o.b,c,w:String(o.w||'').slice(0,160)}})});
+    }catch(e){
+      aiMsg=e?.code==='not_granted'?'AI access was declined for this page.':e?.code==='rate_limited'?'AI is busy or rate-limited. Try again in a minute.':'AI review stopped: '+(e?.message||'unknown error');
+      aiBusy=false;save();renderAll();return}
+    done+=chunk.length;save()}
+  aiBusy=false;aiMsg=`AI reviewed ${list.length} distinct items. Rows where it disagrees with the rules are under “Rule and AI disagree”.`;renderAll()}
+async function aiSummary(){
+  if(!SAMPLE||aiBusy)return;aiBusy=true;renderAll();
+  const C=LAST,top=D.pr.filter(r=>eff(r).b).sort((a,b)=>tot(b)-tot(a)).slice(0,12).map(r=>`${r.desc} (${r.name}) ITC ${fmt(tot(r))} – ${CAT[eff(r).c]?.[0]||''}`);
+  const months=x=>x?x.rows.filter(r=>tot(r.d)>tol()).map(r=>`${ml(r.m)}: ${fmt(tot(r.d))}`).join('; '):'not run';
+  const p=`You are a chartered accountant writing GST audit observations for ${META.co||'the company'} (GSTIN ${META.gstin||'not given'}), period ${C.span}. Business: ${META.biz||'not stated'}.
+Findings (INR, full period, head-wise excess only):
+1. Excess ITC in GSTR-3B over GSTR-2A/2B: ${C.a2?fmt(C.a2.exp):'not run'}. Months: ${months(C.a2)}.${C.m?` Invoices in books but not in 2A/2B: ${C.m.cnt.pr} (ITC ${fmt(C.m.amt.pr)}); value mismatches: ${C.m.cnt.mis}; in 2A/2B not booked: ${C.m.cnt.ga} (ITC ${fmt(C.m.amt.ga)}). Supplier-wise (ITC taken − ITC in 2A/2B): excess ${fmt(C.sup.ex)} across ${C.sup.cnt.ex} suppliers, not taken ${fmt(C.sup.sh)}; largest: ${C.sup.L.filter(x=>x.st==='ex').slice(0,5).map(s=>(s.n||s.g)+' '+fmt(s.d)).join(', ')}.`:''}
+2. Excess ITC in GSTR-3B over Purchase Register: ${C.prc?fmt(C.prc.exp):'not run'}. Months: ${months(C.prc)}.
+3. Output tax short paid, GSTR-1 vs GSTR-3B: ${C.g1?fmt(C.g1.exp):'not run'}. Months: ${months(C.g1)}.
+4. Blocked ITC u/s 17(5) claimed: ${C.b?fmt(C.b.total):'not run'}, already reversed in 4(B)(1): ${C.b?fmt(C.b.rev):0}. Largest items: ${top.join('; ')}.
+5. Gross profit: ${C.gp?`${C.gp.pct.toFixed(1)}% on revenue ${fmt(C.gp.rev)}; expected ${C.gp.lo??'?'}–${C.gp.hi??'?'}%; last year ${C.gp.prev??'not given'}%; turnover in books minus GSTR-3B taxable ${C.gp.b3tx!=null?fmt(C.gp.rev-C.gp.b3tx):'n/a'}; implied suppressed turnover ${fmt(C.gp.gap)} and GST ${fmt(C.gp.tax)} (indicator only)`:'not run'}.
+Liability if paid now (interest @${C.liab.L.ir}% to ${dl(C.liab.to)}, penalty @${C.liab.L.pr}%): ${C.liab.items.map(x=>`${x.t}: tax ${fmt(x.tax)}, interest ${fmt(x.int)}, penalty ${fmt(x.pen)}`).join('; ')}.
+Write numbered audit observations, one per finding with an amount or a gross-profit red flag, quoting the tax, interest and penalty figures given, each with: observation, provision of the CGST Act / Rules, risk (interest u/s 50, penalty), and recommended action (DRC-03, reversal in next GSTR-3B, vendor follow-up). Then a short list of documents to obtain. Plain text only, no markdown symbols, Indian number format with ₹. Under 450 words.`;
+  try{await SAMPLE(p,{onText:({text})=>{META.aiSum=text;const el=$('#aisum');if(el){el.textContent=text;el.classList.remove('note')}}});}
+  catch(e){META.aiSum=META.aiSum||'';xMsg=e?.code==='not_granted'?'AI access was declined for this page.':'Drafting stopped: '+(e?.message||'unknown error')}
+  aiBusy=false;save();renderAll()}
+
+/* ---------- Excel ---------- */
+async function saveWb(wb,name){
+  if(!window.XLSX){xMsg='The spreadsheet library did not load.';renderAll();return}
+  if(!DL){xMsg='Saving files works when this page is open in Claude.';renderAll();return}
+  try{await DL.save({filename:name,data:XLSX.write(wb,{bookType:'xlsx',type:'array'})});xMsg=''}
+  catch(e){xMsg=e?.code==='declined'?'':'Could not save: '+(e?.message||e?.code||'error')}
+  renderAll()}
+const sheet=(wb,n,aoa)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),n);
+const r0=v=>Math.round(v*100)/100;
+function cmpAoa(x,la,lb){if(!x)return[['Not run']];return[['Month',la+' ITC/tax',lb+' ITC/tax','IGST diff','CGST diff','SGST diff','Cess diff','Total diff','Cumulative'],...x.rows.map(r=>[ml(r.m),r0(tot(r.a)),r0(tot(r.b)),...H.map(h=>r0(r.d[h])),r0(tot(r.d)),r0(r.cum)]),['Total',r0(tot(x.T.a)),r0(tot(x.T.b)),...H.map(h=>r0(x.T.d[h])),r0(tot(x.T.d)),'']]}
+function exportXlsx(){
+  if(!window.XLSX)return saveWb();
+  const C=LAST,wb=XLSX.utils.book_new();
+  sheet(wb,'Summary',[['GST Audit with AI'],['Company',META.co],['GSTIN',META.gstin],['Period',C.span],[],['Check','Provision','Amount at risk (₹)','Action'],...C.checks.map(c=>[c.t,c.sec,c.v==null?'Not run':Math.round(c.v),c.act]),['Total','',Math.round(C.total)],[],['Observations'],...String(META.aiSum||'').split('\n').map(l=>[l])]);
+  sheet(wb,'2A-2B vs 3B',cmpAoa(C.a2,'2A/2B','3B'));
+  sheet(wb,'GSTR-1 vs 3B',cmpAoa(C.g1,'3B','GSTR-1'));
+  sheet(wb,'Books vs 3B',cmpAoa(C.prc,'Books','3B'));
+  const Q=C.liab;sheet(wb,'Discrepancy report',[['Discrepancy','Section / rule violated','Interest provision','Period','Tax (₹)','Interest (₹)','Penalty (₹)','Total (₹)'],...Q.items.map(x=>[x.t,x.sec,x.isec,x.period,Math.round(x.tax),Math.round(x.int),Math.round(x.pen),Math.round(x.total)]),['Total','','','',Math.round(Q.tax),Math.round(Q.int),Math.round(Q.pen),Math.round(Q.total)],[],['Interest rate % a year',num(Q.L.ir)],['Penalty rate % of tax',num(Q.L.pr)],['Interest worked out to',dl(Q.to)],['Penalty basis',Q.items[0]?.pensec||''],[],['Month-wise interest working'],['Discrepancy','Return period','Excess outstanding','From','To','Days','Interest'],...Q.items.flatMap(x=>x.sch.map(t=>[x.t,ml(t.m),Math.round(t.E),dl(t.f),dl(t.t),t.days,Math.round(t.i)]))]);
+  if(C.sup)sheet(wb,'Supplier-wise',[['Supplier GSTIN','Supplier','Invoices in books','Invoices in 2A/2B','IGST 2A/2B','CGST 2A/2B','SGST 2A/2B','Cess 2A/2B','ITC in 2A/2B','IGST taken','CGST taken','SGST taken','Cess taken','ITC taken','Difference (taken − 2A/2B)','Status'],...C.sup.L.map(x=>[x.g,x.n,x.nP,x.nA,...H.map(h=>r0(x.A[h])),r0(tot(x.A)),...H.map(h=>r0(x.P[h])),r0(tot(x.P)),r0(x.d),SST[x.st][0]+(!tot(x.A)&&tot(x.P)?' (not in 2A/2B)':!tot(x.P)&&tot(x.A)?' (not booked)':'')])]);
+  if(C.m)sheet(wb,'Invoice match',[['Status','Match','Supplier GSTIN','Supplier','Invoice (books)','Invoice (2A/2B)','Month','ITC books','ITC 2A/2B','Difference'],...C.m.out.map(x=>{const r=x.p||x.a;return[MST[x.st][0],x.how||'',r.gstin,r.name,x.p?.inv||'',x.a?.inv||'',ml(r.m),x.p?r0(tot(x.p)):'',x.a?r0(tot(x.a)):'',r0(x.d)]})]);
+  if(C.b)sheet(wb,'Blocked ITC',[['Date','Supplier GSTIN','Supplier','Invoice','Description','HSN/SAC','Taxable','IGST','CGST','SGST','Cess','ITC','Blocked','Category','Section','Basis','Rule','AI reason'],...D.pr.map(r=>{const e=eff(r);return[r.date,r.gstin,r.name,r.inv,r.desc,r.hsn,r0(r.tx),r0(r.i),r0(r.c),r0(r.s),r0(r.e),r0(tot(r)),e.b?'Yes':'No',e.c?CAT[e.c][0]:'',e.c?CAT[e.c][1]:'',e.src,r.au?r.au.why:'',r.ai?(r.ai.b?'Blocked: ':'Allowed: ')+r.ai.w:'']})]);
+  const G=C.gp;if(G)sheet(wb,'Gross profit',[['Financial year',META.fin.fy],['Revenue from operations',Math.round(G.rev)],['Opening stock',Math.round(num(META.fin.open))],['Purchases / materials consumed',Math.round(num(META.fin.purch))],['Direct expenses',Math.round(num(META.fin.direct))],['Closing stock',Math.round(num(META.fin.close))],['Cost of goods sold',Math.round(G.cogs)],['Gross profit',Math.round(G.gp)],['GP %',r0(G.pct)],['Expected GP %',G.lo!=null?G.lo+'–'+G.hi:''],['Last year GP %',G.prev??''],['Turnover books − GSTR-3B 3.1(a)',G.b3tx==null?'':Math.round(G.rev-G.b3tx)],['Turnover books − GSTR-1',G.g1tx==null?'':Math.round(G.rev-G.g1tx)],['Purchases books − Purchase Register',G.prtx==null?'':Math.round(num(META.fin.purch)-G.prtx)],['Implied suppressed turnover (at lower bound)',Math.round(G.gap)],['Implied GST (indicator)',Math.round(G.tax)]]);
+  saveWb(wb,'GST_Audit_'+(META.gstin||'company').replace(/\W/g,'')+'.xlsx')}
+function templates(){
+  if(!window.XLSX)return saveWb();
+  const wb=XLSX.utils.book_new(),hd=k=>KINDS[k].f.map(f=>FD[f][0]);
+  sheet(wb,'GSTR-3B',[hd('g3b'),['Apr-2025',12500000,1350000,450000,450000,0,410000,160000,160000,0,0]]);
+  sheet(wb,'GSTR-1',[hd('g1'),['042025','05-04-2025','SPC/25-26/001','Invoice',250000,45000,0,0,0],['042025','28-04-2025','CN/001','Credit Note',20000,3600,0,0,0]]);
+  sheet(wb,'GSTR-2A-2B',[hd('g2a'),['27AABCV3412K1Z2','Vardhman Steel Traders','VST/0045','Invoice','12-04-2025','042025',180000,0,16200,16200,0]]);
+  sheet(wb,'Purchase Register',[hd('pr'),['27AABCV3412K1Z2','Vardhman Steel Traders','VST/0045','12-04-2025','EN8 bright steel round bars','7215',180000,0,16200,16200,0]]);
+  saveWb(wb,'GST_Audit_templates.xlsx')}
+
+/* ---------- sample data (fictional) ---------- */
+function loadSample(){
+  let seed=20251;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const MS=[];for(let i=0;i<12;i++){const d=new Date(2025,3+i,1);MS.push(ym(d.getFullYear(),d.getMonth()+1))}
+  const line=(m,g,n,inv,day,desc,hsn,tx,r,intra,cess=0)=>{tx=Math.round(tx);const t=tx*r/100;const[y,mm]=m.split('-');return{m,gstin:g,name:n,inv,date:String(day).padStart(2,'0')+'-'+mm+'-'+y,desc,hsn,tx,i:intra?0:r0(t),c:intra?r0(t/2):0,s:intra?r0(t/2):0,e:r0(tx*cess/100)}};
+  const SUP=[['27AABCV3412K1Z2','Vardhman Steel Traders','VST/00','EN8 bright steel round bars','7215',6500000,18,1],['29AAFCT8810P1Z9','Toolcraft Cutting Systems','TCS-','Carbide inserts & CNC tooling','8207',420000,18,0],['27AADFL2231Q1Z4','Lubeline Oils','LO/','Cutting oil and lubricants','2710',160000,18,1],['24AAGCP5520R1Z1','Packwell Corrugators','PW','Corrugated boxes for packing','4819',210000,18,0],['27AAICS7781H1Z8','Shieldforce Security Services','SSS/','Security services – factory','998525',95000,18,1],['07AALCC9034N1Z3','Cloudnine Softech','CN','ERP software subscription','997331',60000,18,0]];
+  const pr=[];
+  MS.forEach((m,mi)=>SUP.forEach(([g,n,p,d,h,b,r,intra],si)=>pr.push(line(m,g,n,p+String(40+mi*3+si).padStart(4,'0'),5+si*3,d,h,b*(.8+rnd()*.4),r,intra))));
+  const X=[[0,'27AAPCT0021A1Z7','Western Toyota Motors','WTM/2025/118',22,'Toyota Innova Crysta – director use','8703',2150000,28,1,22],[0,'27AAHFT1188D1Z3','Forklift Tyre House','FTH/77',18,'Solid tyres for forklift','4012',42000,18,1],
+    [1,'27ABCFA5521G1Z9','Annapurna Caterers','AC/311',30,'Staff lunch – outdoor catering, May','996334',84000,18,1],[2,'27AAATR4410K1Z1','Riverside Club','RC/MEM/88',10,'Corporate club membership fees','999652',120000,18,1],[2,'27AAACM9012E1Z4','Maharashtra Chamber of Commerce','MCC/552',12,'Annual membership – chamber of commerce','999599',25000,18,1],
+    [3,'27AAACN4567L1Z2','National Assurance Co.','NAC/GMC/2025',3,'Group mediclaim policy – employees','997133',340000,18,1],[4,'27AAPCT0021A1Z7','Western Toyota Motors','WTM/S/2207',16,'Innova periodic car servicing','998714',18500,18,1],
+    [6,'29AAKCG7765F1Z6','Giftbox Corporate Solutions','GCS/0931',9,'Diwali gift hampers for dealers','9503',260000,18,0],[7,'27AAFCU3344B1Z8','UltraBuild Cement Depot','UBC/1402',14,'Cement for new office building','2523',480000,18,1],
+    [8,'27AAGFH8899C1Z5','Horizon Holidays','HH/2025-26/118',6,'Holiday package Goa – employees','998552',210000,5,1],[9,'27ABDFS2210H1Z2','Swift Travels','ST/0091',31,'Rent-a-cab services – January','996601',45000,18,1],
+    [10,'27AAJFK6123M1Z0','Kalyan Civil Contractors','KCC/56',20,'Works contract – factory shed extension','995411',950000,18,1],[11,'27ABEFB9901N1Z4','Bliss Spa & Salon','BSS/412',8,'Spa vouchers – sales team incentive','999722',36000,18,1],[11,'27AAACC5150P1Z7','Precision Calibration Labs','PCL/207',19,'Calibration of CMM machine','998346',38000,18,1]];
+  X.forEach(([mi,g,n,inv,day,d,h,tx,r,intra,cess])=>pr.push(line(MS[mi],g,n,inv,day,d,h,tx,r,intra,cess||0)));
+  const g2a=[];const key=r=>r.gstin+r.inv;
+  const drop=new Set([key(pr[2*6+2]),key(pr[5*6+3]),key(pr[8*6+4]),'27ABCFA5521G1Z9AC/311']);
+  pr.forEach(r=>{if(drop.has(key(r)))return;const a={...r};delete a.desc;delete a.hsn;
+    if(a.inv==='HH/2025-26/118')a.inv='118';
+    if(r===pr[4*6])for(const h of['tx','c','s'])a[h]=r0(a[h]*.88);
+    if(r===pr[7*6+1]){a.tx-=60000;a.i-=10800}
+    if(a.inv.startsWith('VST/00'))a.inv=a.inv.replace('VST/00','VST-');
+    g2a.push(a)});
+  g2a.push(line(MS[9],'27AAKFM3321Q1Z9','Metro Electricals','ME/889',14,'','',76000,18,1),line(MS[11],'27AAKFM3321Q1Z9','Metro Electricals','ME/951',11,'','',52000,18,1));
+  const ap=agg(pr),g3b=[],g1=[];
+  MS.forEach((m,mi)=>{
+    const out=12000000+rnd()*4000000,iS=.45;
+    const o={tx:Math.round(out),i:r0(out*iS*.18),c:r0(out*(1-iS)*.09),s:r0(out*(1-iS)*.09),e:0};
+    g1.push({m,gstin:'',name:'',inv:'',date:'',desc:'',hsn:'',...o});
+    const p=ap[m]||Z(),itc={tx:0,i:r0(p.i),c:r0(p.c),s:r0(p.s),e:r0(p.e)};
+    const oo={...o};
+    if(mi===7){oo.tx-=240000;oo.c=r0(oo.c-21600);oo.s=r0(oo.s-21600)}
+    if(mi===11){oo.tx-=150000;oo.i=r0(oo.i-27000)}
+    if(mi===5)itc.i+=45000;
+    if(mi===9){itc.c+=9000;itc.s+=9000}
+    g3b.push({m,out:oo,itc,rv:mi===2?21600:0})});
+  D={g3b,g1,g2a,pr};for(const x in RAW)delete RAW[x];
+  const rev=Math.round(g1.reduce((a,r)=>a+r.tx,0)+650000),mat=Math.round(pr.filter(r=>['7215','8207','2710','4819'].includes(r.hsn)).reduce((a,r)=>a+r.tx,0));
+  const open=12000000,close=15500000,cogs=Math.round(rev*(1-.198));
+  META={...META,co:'Sahyadri Precision Components Pvt Ltd',gstin:'27AAKCS4821M1Z6',biz:'Manufacturer of precision machined components',tol:100,sample:true,aiSum:'',
+    fin:{...FIN0,fy:'2025-26',rev,open,purch:mat,direct:cogs-open-mat+close,close,prev:'26.8',ind:'eng',notes:'Sample figures for a fictional company.',src:''}};
+  aiMsg='';xMsg='';save();renderAll()}
+
+/* ---------- events ---------- */
+function go(t){TAB=t;try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}renderAll();window.scrollTo({top:Math.min(window.scrollY,$('nav.tabs').offsetTop),behavior:'smooth'})}
+function openSup(g){MQ=g;MF='all';renderAll();const el=$('#invsec');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+document.addEventListener('keydown',e=>{const su=e.target.closest?.('[data-sup]');if(su&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openSup(su.dataset.sup)}});
+const ARM={};
+function armed(btn,k,label){if(ARM[k]&&Date.now()-ARM[k]<4000){delete ARM[k];return true}ARM[k]=Date.now();btn.textContent=label;setTimeout(()=>{if(ARM[k]){delete ARM[k];renderAll()}},4000);return false}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+  const mf=e.target.closest('[data-mf]');if(mf){MF=mf.dataset.mf;renderAll();return}
+  const sf=e.target.closest('[data-sf]');if(sf){SF=sf.dataset.sf;renderAll();return}
+  const su=e.target.closest('[data-sup]');if(su){openSup(su.dataset.sup);return}
+  const bf=e.target.closest('[data-bf]');if(bf){BF=bf.dataset.bf;renderAll();return}
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+  if(act==='sample')loadSample();
+  else if(act==='tpl')templates();
+  else if(act==='xlsx')exportXlsx();
+  else if(act==='ai')aiReview();
+  else if(act==='aisum')aiSummary();
+  else if(act==='finrange')finRange();
+  else if(act==='dkey')deskKey(false);
+  else if(act==='dclear')deskKey(true);
+  else if(act==='aiclear'){D.pr.forEach(r=>delete r.ai);aiMsg='';save();renderAll()}
+  else if(act==='clear'){if(armed(a,'c'+a.dataset.k,'Click again to clear')){D[a.dataset.k]=[];delete RAW[a.dataset.k];save();renderAll()}}
+  else if(act==='clearall'){if(armed(a,'all','Click again to clear all')){clearSample();META.tol=100;aiMsg='';finMsg='';save();TAB='data';renderAll()}}
+  else if(act==='blankfy'){const y=+$('#fy').value;D.g3b=Array.from({length:12},(_,i)=>{const d=new Date(y,3+i,1);return{m:ym(d.getFullYear(),d.getMonth()+1),out:Z(),itc:Z(),rv:0}});META.sample=false;save();renderAll()}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(['l-to','l-ir','l-pr'].includes(t.id)){META.liab={...LIAB0,...(META.liab||{}),[t.id.slice(2)]:t.value.trim()};save();renderAll();return}
+  if(t.dataset.fin){const F=META.fin,k=t.dataset.fin;
+    if(k==='ind'){F.ind=t.value;F.lo='';F.hi='';F.basis=''}
+    else F[k]=k==='fy'?t.value.trim():t.value.trim()===''?'':String(num(t.value));
+    if(META.sample&&['rev','open','purch','direct','close'].includes(k))F.notes='';
+    save();const ae=document.activeElement;if(ae===t)t.blur();renderAll();return}
+  if(t.dataset.file&&t.files[0]){(t.dataset.file==='fin'?finExtract:readFile)(t.dataset.file,t.files[0]).catch(err=>{xMsg='Could not read that file: '+err.message;renderAll()});t.value='';return}
+  if(t.dataset.map){const P=RAW[t.dataset.map].parts[0];if(t.value==='')delete P.map[t.dataset.f];else P.map[t.dataset.f]=+t.value;apply(t.dataset.map);return}
+  if(t.dataset.dec!=null){const r=D.pr[+t.dataset.dec];if(t.value)r.dec=t.value;else delete r.dec;save();renderAll();return}
+  if(t.dataset.g3!=null){const r=D.g3b[+t.dataset.g3];const v=num(t.value);if(t.dataset.g)r[t.dataset.g][t.dataset.f]=v;else r[t.dataset.f]=v;META.sample=false;save();renderAll();return}
+});
+document.addEventListener('input',e=>{
+  const t=e.target,m={'s-co':'co','s-gstin':'gstin','s-biz':'biz','s-tol':'tol'}[t.id];
+  if(m){META[m]=m==='gstin'?t.value.toUpperCase():t.value;save();clearTimeout(window.__st);window.__st=setTimeout(()=>{const C=LAST=compute();renderTop(C);render2a(C);renderG1(C);renderPR(C);renderBlocked(C);renderReport(C)},250);return}
+  if(t.id==='bq'){BQ=t.value;$('#btab').innerHTML=blockTable();return}
+  if(t.id==='d-key'&&DESK){DESK.draft=t.value;return}
+  if(t.id==='sq'){SQ=t.value;if(LAST?.sup)$('#stab').innerHTML=supTable(LAST.sup);return}
+  if(t.id==='mq'){MQ=t.value;if(LAST?.m)$('#mtab').innerHTML=matchTable(LAST.m);return}
+});
+['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{const d=e.target.closest?.('[data-drop]');if(d){e.preventDefault();d.classList.add('on')}}));
+document.addEventListener('dragleave',e=>{const d=e.target.closest?.('[data-drop]');if(d)d.classList.remove('on')});
+document.addEventListener('drop',e=>{const d=e.target.closest?.('[data-drop]');if(!d)return;e.preventDefault();d.classList.remove('on');const f=e.dataTransfer.files[0];if(f)(d.dataset.drop==='fin'?finExtract:readFile)(d.dataset.drop,f).catch(err=>{xMsg='Could not read that file: '+err.message;renderAll()})});
+const TABIDS=['data','itc-2a','gstr1','pr','blocked','gp','report'];
+function route(){const h=location.hash.slice(1);if(TABIDS.includes(h)&&h!==TAB){TAB=h;renderAll()}}
+window.addEventListener('hashchange',route);
+
+/* ---------- boot ---------- */
+if(!load()||!(D.g3b.length||D.pr.length||D.g1.length||D.g2a.length))loadSample();
+const h0=location.hash.slice(1);if(TABIDS.includes(h0))TAB=h0;
+renderAll();
+const use=n=>window.claude?.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
+use('sample').then(x=>{SAMPLE=x;renderAll()});
+use('downloads').then(x=>{DL=x;if(x)renderAll()});
+if(DESK)gstDesktop.ai.status().then(x=>{DESK.st=x;renderAll()}).catch(()=>{});
+}
+</script>
