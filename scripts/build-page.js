@@ -21,7 +21,7 @@ fs.writeFileSync(path.join(vend, 'fonts.css'), css);
 fs.copyFileSync(path.join(root, 'src/desktop-shim.js'), path.join(out, 'desktop-shim.js'));
 fs.copyFileSync(path.join(root, 'build/icon.png'), path.join(out, 'icon.png'));
 
-let s = fs.readFileSync(path.join(root, 'src/page.html'), 'utf8');
+let s = fs.readFileSync(path.join(root, 'src/page.html'), 'utf8').replace(/\r\n/g, '\n');
 const swap = (a, b) => { if (!s.includes(a)) throw new Error('page.html changed; not found: ' + a); s = s.split(a).join(b); };
 swap('<link rel="preconnect" href="https://fonts.googleapis.com">\n', '');
 s = s.replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*>/, '<link rel="stylesheet" href="vendor/fonts.css">');
