@@ -63,6 +63,11 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .drop{border:1.5px dashed var(--line);border-radius:6px;padding:16px;text-align:center;cursor:pointer;font-size:15px;color:var(--mut);display:block}
 .drop:hover,.drop.on{border-color:var(--avail);color:var(--ink);background:var(--pan)}
 .drop input{display:none}
+.drop.hero{padding:26px 20px;background:var(--pan);border-color:var(--avail);margin-bottom:18px;display:grid;gap:6px;justify-items:center}
+.drop.hero b{font-size:19px;color:var(--ink);font-weight:600}.drop.hero span{max-width:70ch;font-size:15px}
+.files{display:grid;gap:8px}.frow{border-top:1px solid var(--line);padding-top:8px}
+.fh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fn{flex:1 1 12em;font-size:14px;font-weight:600;word-break:break-all}.fn small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.fh .btn,.fh select{min-height:34px;padding:5px 10px;font-size:14px}
 details summary{cursor:pointer;font-size:14px;color:var(--mut)}
 .map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin-top:10px}
 .map label{display:grid;gap:2px;font-size:13px;color:var(--mut)}
@@ -202,25 +207,27 @@ const FD={
   is:['4(A)(5) ITC SGST',['4a5itcsgst','4a5sgst','itcsgst','inputsgst','4cnetitcsgst']],
   ie:['4(A)(5) ITC Cess',['4a5itccess','4a5cess','itccess','inputcess','4cnetitccess']],
   rv:['4(B)(1) ITC reversed',['4b1itcreversed','4b1reversed','4b1','itcreversed','reversed']],
-  gstin:['Supplier GSTIN',['gstinofsupplier','suppliergstin','gstinuin','gstin','ctin','partygstin','vendorgstin','gstno']],
-  name:['Supplier name',['tradelegalname','suppliername','legalname','tradename','partyname','nameofsupplier','vendorname','vendor','supplier','party']],
-  inv:['Invoice / note no.',['invoicenumber','invoiceno','invno','billno','billnumber','documentnumber','documentno','docno','notenumber','noteno','voucherno','invoice']],
-  type:['Document type',['documenttype','notetype','invoicetype','doctype','type']],
-  date:['Invoice date',['invoicedate','invdate','billdate','documentdate','docdate','notedate','voucherdate','date']],
+  gstin:['Supplier GSTIN',['gstinofsupplier','suppliergstin','gstinuin','gstin','ctin','partygstin','vendorgstin','gstno','taxnumber3','stcd3','gstinno','gstnumber','gstinuinofsupplier']],
+  name:['Supplier name',['tradelegalname','suppliername','legalname','tradename','partyname','nameofsupplier','vendorname','vendor','supplier','party','name1','partyaccount','creditor','accountname']],
+  inv:['Invoice / note no.',['supplierinvoiceno','supplierinvoicenumber','supplierinvno','vendorinvoiceno','vendorinvoicenumber','partyinvoiceno','invoicenumber','invoiceno','reference','referenceno','refno','billrefno','invno','billno','billnumber','documentnumber','documentno','docno','notenumber','noteno','voucherno','invoice','vchno','vouchernumber']],
+  type:['Document type',['vouchertype','vchtype','documenttype','notetype','invoicetype','doctype','type']],
+  date:['Invoice date',['supplierinvoicedate','vendorinvoicedate','invoicedate','invdate','billdate','documentdate','docdate','notedate','voucherdate','date','postingdate','supplierinvoicedate','vchdate']],
   period:['Return period',['returnperiod','gstr1iffgstr5period','gstr15period','gstr1period','filingperiod','taxperiod','period','month']],
-  taxable:['Taxable value',['taxablevalue','taxableamount','assessablevalue','taxable']],
+  taxable:['Taxable value',['taxablevalue','taxableamount','assessablevalue','taxable','baseamount','taxbase','taxbaseamount','assessable','basevalue']],
   igst:['IGST',['integratedtax','igstamount','igst']],
   cgst:['CGST',['centraltax','cgstamount','cgst']],
   sgst:['SGST / UTGST',['stateuttax','statetax','sgstutgst','sgstamount','sgst','utgst']],
   cess:['Cess',['cessamount','cess']],
-  desc:['Item description',['itemdescription','description','particulars','itemname','item','goodsservices','narration','product','expensehead','ledger','nature']],
-  hsn:['HSN / SAC',['hsnsac','hsncode','saccode','hsn','sac']]
+  desc:['Item description',['stockitem','stockitemname','glaccountname','gldescription','materialdescription','shorttext','expenseledger','purchaseledger','ledgername','itemdescription','description','particulars','itemname','item','goodsservices','narration','product','expensehead','ledger','nature']],
+  ttype:['Tax type (one row per tax)',['conditiontype','condtype','taxtype','taxhead','taxcomponent','taxname','component']],
+  tamt:['Tax amount (one row per tax)',['taxamount','taxamt','amountintaxcurrency','conditionvalue','condvalue','taxvalue']],
+  hsn:['HSN / SAC',['hsnsaccode','controlcode','hsnsac','hsncode','saccode','hsn','sac']]
 };
 const KINDS={
-  g3b:{t:'GSTR-3B',sub:'Month-wise: 3.1(a) outward tax, 4(A)(5) ITC and 4(B)(1) reversal.',f:['month','otx','oi','oc','os','oe','ii','ic','is','ie','rv'],req:['month']},
-  g1:{t:'GSTR-1',sub:'Invoice-wise or month-wise outward supplies. Credit notes are subtracted.',f:['period','date','inv','type','taxable','igst','cgst','sgst','cess'],req:[]},
-  g2a:{t:'GSTR-2A / 2B',sub:'Portal Excel (B2B and CDNR sheets are read together) or your own extract.',f:['gstin','name','inv','type','date','period','taxable','igst','cgst','sgst','cess'],req:['gstin','inv']},
-  pr:{t:'Purchase Register',sub:'ITC booked in the books, line-wise, with item description and HSN.',f:['gstin','name','inv','date','desc','hsn','taxable','igst','cgst','sgst','cess'],req:['gstin','inv','desc']}
+  g3b:{t:'GSTR-3B',sub:'Portal PDFs (drop all twelve), portal JSON, or your Excel working with months in rows or columns.',f:['month','otx','oi','oc','os','oe','ii','ic','is','ie','rv'],req:['month']},
+  g1:{t:'GSTR-1',sub:'Portal Excel, JSON or PDF, or the sales register. Credit notes are subtracted.',f:['period','date','inv','type','taxable','igst','cgst','sgst','cess','ttype','tamt'],req:[]},
+  g2a:{t:'GSTR-2A / 2B',sub:'Portal Excel (B2B and CDNR sheets read together), JSON, ZIP or PDF.',f:['gstin','name','inv','type','date','period','taxable','igst','cgst','sgst','cess'],req:['gstin','inv']},
+  pr:{t:'Purchase Register',sub:'Tally, SAP, Busy or any software: Excel, CSV or PDF. Ledger-wise columns and one-row-per-tax layouts are understood.',f:['gstin','name','inv','date','desc','hsn','taxable','igst','cgst','sgst','cess','type','ttype','tamt'],req:['inv'],any:[['gstin','name']]}
 };
 const SKIPSHEET=/^(b2ba|cdnra|ecoa|amend|summary|read ?me|help|instruction|isda)/i;
 
@@ -289,10 +296,24 @@ let TAB='itc-2a',LAST=null,SAMPLE=null,DL=null,aiBusy=false,aiMsg='',BF='flag',B
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({META,D}))}catch(e){}};
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.D){META={...META,...s.META};META.fin={...FIN0,...(s.META?.fin||{})};D={...D,...s.D};return true}}catch(e){}return false}
 
-/* ---------- file reading & column mapping ---------- */
+function clearSample(){D={g3b:[],g1:[],g2a:[],pr:[]};META={...META,sample:false,co:'',gstin:'',biz:'',aiSum:'',fin:{...FIN0}};for(const x in RAW)delete RAW[x];FILES=[]}
+/* ---------- file reading: any file, any layout ---------- */
+let FILES=[],FID=0,QMSG='';
+const ACCEPT='.xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.txt,.htm,.html,.xml,.json,.zip,.pdf,.png,.jpg,.jpeg,.webp';
+const ext=n=>(String(n).toLowerCase().match(/\.([a-z0-9]+)$/)||[])[1]||'';
+const HOW={xl:'Excel / CSV',pdf:'PDF table',p3b:'GSTR-3B PDF',json:'GST portal JSON',ai:'Read by AI'};
+const KHINT=[['g3b',/3b|gstr-?3/i],['g2a',/2a|2b|gstr-?2/i],['g1',/gstr-?1(?![0-9])|\br1\b|sales|outward/i],['pr',/purchase|tally|register|\bsap\b|books|inward|\bpr\b/i]];
+const KW={g3b:/31a|outwardtaxablesuppl|4a5|allotheritc|itcreversed|netitc/,g1:/recipient|customer|buyer|receiver|invoicevalue|b2cs/,g2a:/supplier|itcavailab|gstr1iff|filingdate|gstr15period|tradelegalname|ctin/,pr:/voucher|vch|ledger|particulars|description|narration|expense|vendor|purchase|stockitem|glaccount/};
+const nameHint=n=>(KHINT.find(([,re])=>re.test(n))||[])[0]||'';
+const anyOk=(k,map)=>KINDS[k].req.every(f=>map[f]!=null)&&(KINDS[k].any||[]).every(g=>g.some(f=>map[f]!=null));
+
 function autoMap(k,heads){
   const nh=heads.map(nz),c=[];
-  KINDS[k].f.forEach(f=>{const al=FD[f][1];nh.forEach((h,j)=>{
+  const tally=nh.some(h=>/^(vchtype|vouchertype|vchno|voucherno)$/.test(h));
+  KINDS[k].f.forEach(f=>{let al=FD[f][1];
+    if(tally&&f==='name')al=['particulars',...al];
+    if(tally&&f==='desc')al=al.filter(a=>a!=='particulars');
+    nh.forEach((h,j)=>{
     if(!h||/(rate|percent|pct)$|^rate/.test(h))return;let s=0;
     al.forEach((a,ix)=>{const w=(al.length-ix)/100,okv=!/value/.test(h)||/value/.test(a);let v=0;
       if(h===a)v=3;else if(a.length>=3&&h.startsWith(a)&&okv)v=2;else if(a.length>=4&&h.includes(a)&&okv)v=1;
@@ -300,48 +321,310 @@ function autoMap(k,heads){
     if(s)c.push({f,j,s})})});
   c.sort((a,b)=>b.s-a.s);const map={},u=new Set();let sc=0;
   for(const x of c)if(!(x.f in map)&&!u.has(x.j)){map[x.f]=x.j;u.add(x.j);sc+=x.s}
-  return{map,sc}}
+  if((k==='pr'||k==='g2a')&&map.name==null&&map.desc!=null&&nh[map.desc]==='particulars'){map.name=map.desc;delete map.desc}
+  return{map,sc,tally}}
 function detect(k,aoa){
   let best={sc:-1};
-  for(let h=0;h<Math.min(30,aoa.length);h++){
+  for(let h=0;h<Math.min(40,aoa.length);h++){
     const heads=(aoa[h]||[]).map((c,j)=>String((c!==''&&c!=null?c:(aoa[h-1]||[])[j])??'').replace(/\s+/g,' ').trim());
-    const r=autoMap(k,heads);if(r.sc>best.sc)best={hi:h,heads,map:r.map,sc:r.sc}}
+    const r=autoMap(k,heads);if(r.sc>best.sc)best={hi:h,heads,map:r.map,sc:r.sc,tally:r.tally}}
   return best}
-function clearSample(){D={g3b:[],g1:[],g2a:[],pr:[]};META={...META,sample:false,co:'',gstin:'',biz:'',aiSum:'',fin:{...FIN0}};for(const x in RAW)delete RAW[x]}
-async function readFile(k,file){
-  if(!window.XLSX){xMsg='The spreadsheet reader did not load. Check your connection and reload.';renderAll();return}
-  if(META.sample)clearSample();
-  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+/* columns that hold numbers, looking at the first 300 data rows */
+function numCols(P){
+  const rows=P.aoa.slice(P.hi+1,P.hi+301),o=new Set();
+  P.heads.forEach((_,j)=>{let n=0,t=0;for(const r of rows){const v=r?.[j];if(v===''||v==null)continue;t++;if(typeof v==='number'||/^\(?-?[\d,]+(\.\d+)?\)?$/.test(String(v).trim()))n++}if(t&&n/t>=.6)o.add(j)});
+  return o}
+const HRX={igst:/igst|integrated/,cgst:/cgst|central/,sgst:/sgst|utgst|statetax|stateut/,cess:/cess/};
+const NOTLED=/gross|total|round|tds|tcs|discount|balance|qty|quantity|rate|percent|^(amount|value|debit|credit|netamount|invoicevalue|invoiceamount|billamount|billvalue)$|year|code|number|^no|no$|doc|account|period|month|unit|posting|gstin|date|igst|cgst|sgst|utgst|cess|integrated|central|statetax|payable|output/;
+/* Tally/SAP layouts: several tax columns per head, ledger-wise amount columns, long format */
+function enrich(k,P){
+  P.ex={};P.led=[];if(k==='g3b')return P;
+  const nums=numCols(P),used=new Set(Object.values(P.map)),nh=P.heads.map(nz);
+  for(const f of['igst','cgst','sgst','cess']){
+    if(f==='cess'&&P.map.cess==null&&!nh.some(h=>/cess/.test(h)))continue;
+    const cols=nh.map((h,j)=>j).filter(j=>nums.has(j)&&HRX[f].test(nh[j])&&!/rate|percent|payable|output|\bitc\b.*reversed/.test(nh[j])&&(f!=='sgst'||!/cgst|igst/.test(nh[j])));
+    if(cols.length<2)continue;
+    const t=cols.find(j=>/total/.test(nh[j]));
+    if(t!=null){P.map[f]=t;continue}
+    if(P.map[f]==null||!cols.includes(P.map[f]))P.map[f]=cols[0];
+    P.ex[f]=cols.filter(j=>j!==P.map[f]);P.ex[f].forEach(j=>used.add(j))}
+  if(k==='pr'&&(P.tally||P.map.taxable==null))
+    P.led=nh.map((h,j)=>j).filter(j=>nums.has(j)&&!used.has(j)&&nh[j]&&!NOTLED.test(nh[j]));
+  return P}
+function analyzeTable(k,sheets){
   const parts=[];
-  for(const sn of wb.SheetNames){
-    if(wb.SheetNames.length>1&&SKIPSHEET.test(sn))continue;
-    const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
-    const d=detect(k,aoa);if(d.sc>0)parts.push({sheet:sn,aoa,...d})}
-  parts.sort((a,b)=>b.sc-a.sc);
-  if(!parts.length){RAW[k]={file:file.name,err:'No recognisable header row found.'};renderAll();return}
+  for(const S of sheets){
+    if(sheets.length>1&&SKIPSHEET.test(S.name))continue;
+    const tries=[S.aoa];
+    if(k==='g3b'&&S.aoa.length&&S.aoa.length<80){const w=Math.max(...S.aoa.map(r=>r.length));tries.push(Array.from({length:w},(_,j)=>S.aoa.map(r=>r[j]??'')))}
+    let best=null;
+    for(const aoa of tries){const d=detect(k,aoa);
+      if(k==='g3b'&&d.map&&d.map.month==null){const col=aoa.slice(d.hi+1).map(r=>r[0]).filter(v=>v!==''&&v!=null);if(col.length&&col.filter(v=>monthOf(v,1)).length/col.length>=.6&&!Object.values(d.map).includes(0)){d.map.month=0;d.sc+=3}}
+      if(d.sc>0&&(!best||d.sc>best.sc))best={sheet:S.name,aoa,...d}}
+    if(best)parts.push(enrich(k,best))}
+  parts.sort((a,b)=>(anyOk(k,b.map)-anyOk(k,a.map))||b.sc-a.sc);
+  if(!parts.length)return null;
+  const ok=parts.filter(p=>anyOk(k,p.map));
   const multi=k==='g2a'||k==='g1';
-  const use=multi?parts.filter(p=>p.sc>=parts[0].sc*.6&&KINDS[k].req.every(f=>f in p.map)):[parts[0]];
-  RAW[k]={file:file.name,parts:use.length?use:[parts[0]]};
-  apply(k)}
+  const use=multi&&ok.length?ok.filter(p=>p.sc>=ok[0].sc*.6):[parts[0]];
+  return{parts:use,sc:use[0].sc,ok:anyOk(k,use[0].map)}}
+function headText(sheets){return sheets.map(S=>S.name+' '+S.aoa.slice(0,40).map(r=>r.join(' ')).join(' ')).join(' ')}
+function classifyTable(sheets,fname,hint){
+  if(hint)return hint;
+  const nh=nameHint(fname),ht=nz(headText(sheets));let best=['',-1];
+  for(const k of Object.keys(KINDS)){const a=analyzeTable(k,sheets);if(!a)continue;
+    let s=a.sc*(a.ok?1:.3)+(KW[k].test(ht)?4:0)+(nh===k?12:0);
+    if(k==='g2a'&&/gstr2b|gstr2a/.test(ht))s+=10;
+    if(k==='g1'&&/gstr1(?!\d)|gstr1iff/.test(ht)&&!/gstr2/.test(ht)&&!/supplier/.test(ht))s+=6;
+    if(s>best[1])best=[k,s]}
+  return best[0]||nh}
+
+/* rows from a mapped table */
+function tableRows(k,P){
+  const out=[];let skip=0,prev=null;
+  const g=(row,f)=>P.map[f]==null?'':row[P.map[f]];
+  const gs=(row,f)=>num(g(row,f))+(P.ex?.[f]||[]).reduce((s,j)=>s+num(row[j]),0);
+  const long=P.map.ttype!=null&&P.map.tamt!=null&&P.map.igst==null&&P.map.cgst==null&&P.map.sgst==null,LK=new Map();
+  for(const row of P.aoa.slice(P.hi+1)){
+    if(!row||!row.some(c=>c!==''&&c!=null))continue;
+    if(row.some(c=>typeof c==='string'&&/^\s*((grand\s+)?total|opening balance|closing balance|carried over|brought forward)\b/i.test(c)))continue;
+    if(k==='g3b'){const m=monthOf(g(row,'month'),1);if(!m){skip++;continue}
+      out.push({m,out:{tx:num(g(row,'otx')),i:num(g(row,'oi')),c:num(g(row,'oc')),s:num(g(row,'os')),e:num(g(row,'oe'))},itc:{tx:0,i:num(g(row,'ii')),c:num(g(row,'ic')),s:num(g(row,'is')),e:num(g(row,'ie'))},rv:num(g(row,'rv'))});continue}
+    const r={m:monthOf(g(row,'period'),1)||monthOf(g(row,'date')),gstin:String(g(row,'gstin')).trim().toUpperCase(),name:String(g(row,'name')).trim(),inv:String(g(row,'inv')).trim(),date:fmtD(g(row,'date')),desc:String(g(row,'desc')).trim(),hsn:String(g(row,'hsn')).trim(),tx:num(g(row,'taxable')),i:gs(row,'igst'),c:gs(row,'cgst'),s:gs(row,'sgst'),e:gs(row,'cess')};
+    if(P.led?.length){const L=P.led.filter(j=>num(row[j]));if(P.map.taxable==null)r.tx=L.reduce((s,j)=>s+num(row[j]),0);if(!r.desc)r.desc=L.map(j=>P.heads[j]).join(', ')}
+    if(long){const t=nz(g(row,'ttype')),a=num(g(row,'tamt'));
+      const h=/igst|jiig|joig|integrated|^ig/.test(t)?'i':/cess/.test(t)?'e':/sgst|utgst|jisg|josg|jiug|state|^sg|^ug/.test(t)?'s':/cgst|jicg|jocg|central|^cg/.test(t)?'c':'';
+      if(h)r[h]+=a;if(h==='s'||h==='e')r.tx=0}
+    if(!r.tx&&!tot(r))continue;
+    if(prev&&!r.gstin&&!r.inv&&!g(row,'date')&&!r.name){r.gstin=prev.gstin;r.name=prev.name;r.inv=prev.inv;r.date=prev.date;r.m=r.m||prev.m}
+    if(!r.m){skip++;continue}
+    const ty=nz(g(row,'type'));
+    if(k==='pr'?/debitnote|purchasereturn|return|creditnote|^cn$/.test(ty):(/credit|^cdn|^cn$|^c$/.test(ty)&&!/debit/.test(ty)))for(const h of['tx',...H])r[h]=-Math.abs(r[h]);
+    if(long){const key=[r.gstin,normInv(r.inv),r.desc,r.m].join('|'),x=LK.get(key);if(x){for(const h of['tx',...H])x[h]+=r[h];continue}LK.set(key,r)}
+    out.push(r);prev=r}
+  return{rows:out,skip}}
+
+/* ---------- PDF ---------- */
+async function pdfRead(file){
+  const L=await loadPdf(),doc=await L.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const pages=[];let chars=0;
+  for(let p=1;p<=Math.min(doc.numPages,400);p++){
+    const tc=await(await doc.getPage(p)).getTextContent();
+    const it=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str.replace(/\s+/g,' '),x:t.transform[4],y:t.transform[5],w:t.width||t.str.length*4,h:Math.abs(t.transform[3])||t.height||8}));
+    chars+=it.reduce((a,t)=>a+t.s.trim().length,0);
+    it.sort((a,b)=>b.y-a.y||a.x-b.x);
+    const lines=[];
+    for(const t of it){const l=lines[lines.length-1];if(l&&Math.abs(l.y-t.y)<=Math.max(2,Math.min(l.h,t.h)*.5))l.it.push(t);else lines.push({y:t.y,h:t.h,it:[t]})}
+    pages.push(lines.map(l=>{l.it.sort((a,b)=>a.x-b.x);const cells=[];
+      for(const t of l.it){const c=cells[cells.length-1];if(c&&t.x-c.x1<Math.max(2,l.h*.45))c.s=(c.s+(t.x-c.x1>l.h*.15&&!/\s$/.test(c.s)?' ':'')+t.s),c.x1=Math.max(c.x1,t.x+t.w);else cells.push({s:t.s,x0:t.x,x1:t.x+t.w})}
+      cells.forEach(c=>c.s=c.s.trim());return{y:l.y,h:l.h,cells:cells.filter(c=>c.s)}}))}
+  return{doc,pages,chars}}
+const lineText=l=>l.cells.map(c=>c.s).join(' ');
+const pdfText=pages=>pages.map((pg,i)=>`--- page ${i+1} ---\n`+pg.map(l=>l.cells.map(c=>c.s).join(' | ')).join('\n')).join('\n');
+/* merge 1–3 header lines into columns by horizontal overlap */
+function mergeHead(lines){
+  const base=lines.reduce((a,l)=>l.cells.length>a.cells.length?l:a,lines[0]);
+  const cols=base.cells.map(c=>({s:[],x0:c.x0,x1:c.x1}));
+  for(const l of lines)for(const c of l.cells){
+    let bi=-1,bo=0;cols.forEach((k,i)=>{const o=Math.min(k.x1,c.x1)-Math.max(k.x0,c.x0);if(o>bo){bo=o;bi=i}});
+    if(bi<0){cols.push({s:[c.s],x0:c.x0,x1:c.x1});continue}
+    const k=cols[bi];k.s.push(c.s);k.x0=Math.min(k.x0,c.x0);k.x1=Math.max(k.x1,c.x1)}
+  return cols.sort((a,b)=>a.x0-b.x0).map(c=>({...c,s:c.s.join(' ')}))}
+function bounds(cols){return cols.map((c,i)=>i?(cols[i-1].x1+c.x0)/2:-1e9)}
+function pdfAoa(k,pages){
+  const all=[];pages.forEach((pg,pi)=>pg.forEach(l=>all.push({...l,pi})));
+  let best={sc:0};
+  const lim=all.findIndex(l=>l.pi>2);for(let i=0;i<(lim<0?all.length:lim);i++)for(const span of[1,2,3]){
+    const ls=all.slice(i,i+span);if(ls.length<span||ls.some(l=>l.pi!==ls[0].pi)||ls[span-1].y<ls[0].y-ls[0].h*3.2*(span-1)-1)continue;
+    const cols=mergeHead(ls),r=autoMap(k,cols.map(c=>c.s));
+    if(r.sc>best.sc+.3&&Object.keys(r.map).length>=2)best={i,span,cols,sc:r.sc}}
+  if(!best.cols)return null;
+  let cols=best.cols,b=bounds(cols);
+  const aoa=[cols.map(c=>c.s)];
+  for(let i=best.i+best.span;i<all.length;i++){
+    const l=all[i];
+    if(l.pi!==all[i-1].pi){ /* new page: look for a repeated header */
+      for(const span of[1,2,3]){const ls=all.slice(i,i+span);if(ls.length<span||ls.some(x=>x.pi!==l.pi))continue;const c2=mergeHead(ls);
+        if(autoMap(k,c2.map(c=>c.s)).sc>=best.sc*.7){cols=c2.length===cols.length?c2:cols;b=bounds(cols);i+=span-1;l.skip=1;break}}
+      if(l.skip)continue}
+    const row=cols.map(()=>'');
+    for(const c of l.cells){const cx=(c.x0+c.x1)/2;let j=0;for(let q=0;q<b.length;q++)if(cx>=b[q])j=q;
+      /* numbers are right-aligned: prefer the column whose right edge is nearest */
+      if(/^\(?-?[\d,]+(\.\d+)?\)?$/.test(c.s)){let bj=j,bd=1e9;cols.forEach((k2,q)=>{const d=Math.abs(k2.x1-c.x1);if(d<bd&&c.x1>k2.x0-2){bd=d;bj=q}});if(bd<Math.max(30,(cols[bj].x1-cols[bj].x0)))j=bj}
+      row[j]=row[j]?row[j]+' '+c.s:c.s}
+    aoa.push(row)}
+  return aoa}
+/* GSTR-3B as downloaded from the portal */
+const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+function p3b(pages){
+  const docs=[];let cur=null;
+  pages.forEach(pg=>{const t=pg.map(lineText).join('\n');if(!cur||(/\bYear\b/i.test(t)&&/\bPeriod\b/i.test(t)&&/3\.1/.test(t)))docs.push(cur=[]);cur.push(...pg)});
+  const out=[],info={};
+  for(const L of docs){
+    const T=L.map(lineText).join('\n');
+    const yr=T.match(/Year\s*[:\-]?\s*(20\d\d)\s*[-–]\s*(\d{2,4})/i),pm=T.match(/Period\s*[:\-]?\s*([A-Za-z]+)/i),pn=T.match(/(?:Tax|Return)?\s*Period\s*[:\-]?\s*(\d{2})(20\d\d)\b/i);
+    let m='';
+    if(pn)m=ym(+pn[2],+pn[1]);
+    else if(yr&&pm){const mi=MONTHS.findIndex(x=>x.startsWith(pm[1].toLowerCase().slice(0,3)));if(mi>=0)m=ym(mi<3?+yr[1]+1:+yr[1],mi+1)}
+    const gi=T.match(/\b(\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z])\b/);if(gi&&!info.gstin)info.gstin=gi[1];
+    const ln=T.match(/Legal name of the registered person\s*[:|]?\s*([^\n|]+)/i);if(ln&&!info.co)info.co=ln[1].trim();
+    const head=(i,re)=>{for(let q=i;q>=Math.max(0,i-25);q--){const t=lineText(L[q]);if(re.test(t)){const ls=L.slice(Math.max(0,q-3),i).filter(l=>Math.abs(l.y-L[q].y)<=L[q].h*2.6);return{cells:mergeHead(ls)}}}return null};
+    const vals=(start,stop,keys,hre)=>{
+      const i=L.findIndex(l=>start.test(lineText(l)));if(i<0)return null;
+      const hd=head(i,hre);let j=i+1;while(j<L.length&&j<i+8&&!stop.test(lineText(L[j])))j++;
+      const lab=L[i].cells.find(c=>start.test(c.s))||L[i].cells[0];
+      const nums=L.slice(i,j).flatMap(l=>l.cells).filter(c=>c.x0>lab.x0+40&&/^(-|\(?-?[\d,]+(\.\d+)?\)?)$/.test(c.s));
+      const o={};
+      if(hd){const hc=keys.map(([,re])=>hd.cells.find(c=>re.test(c.s)));
+        nums.forEach(c=>{let bi=-1,bd=1e9;hc.forEach((h,q)=>{if(!h)return;const d=Math.abs((h.x0+h.x1)/2-(c.x0+c.x1)/2);if(d<bd){bd=d;bi=q}});if(bi>=0&&o[keys[bi][0]]==null)o[keys[bi][0]]=num(c.s)})}
+      else nums.sort((a,b)=>a.x0-b.x0).forEach((c,q)=>{if(keys[q])o[keys[q][0]]=num(c.s)});
+      return o};
+    const TX=[['tx',/taxable/i],['i',/integrated/i],['c',/central/i],['s',/state/i],['e',/cess/i]],TX4=TX.slice(1);
+    const a=vals(/\(a\)\s*Outward taxable supplies/i,/\(b\)/i,TX,/integrated/i);
+    const itc=vals(/\(5\)\s*All other ITC/i,/\(B\)\s*ITC Reversed|\(B\)/,TX4,/integrated/i);
+    const rv=vals(/\(1\)\s*As per rules?/i,/\(2\)\s*Others/i,TX4,/integrated/i);
+    if(!m||!a&&!itc)continue;
+    out.push({m,out:{tx:a?.tx||0,i:a?.i||0,c:a?.c||0,s:a?.s||0,e:a?.e||0},itc:{tx:0,i:itc?.i||0,c:itc?.c||0,s:itc?.s||0,e:itc?.e||0},rv:rv?(rv.i||0)+(rv.c||0)+(rv.s||0)+(rv.e||0):0})}
+  return{rows:out,info}}
+
+/* ---------- GST portal JSON (GSTR-1, 2A, 2B, 3B) ---------- */
+function gstJson(o,hint){
+  const res={g3b:[],g1:[],g2a:[]};
+  const sumI=its=>(its||[]).reduce((a,x)=>{const d=x.itm_det||x;a.tx+=num(d.txval);a.i+=num(d.iamt??d.igst);a.c+=num(d.camt??d.cgst);a.s+=num(d.samt??d.sgst);a.e+=num(d.csamt??d.cess);return a},{tx:0,i:0,c:0,s:0,e:0});
+  const row=(m,ctin,name,inv,dt,v,neg)=>{const r={m:m||monthOf(dt),gstin:String(ctin||'').toUpperCase(),name:String(name||''),inv:String(inv||''),date:String(dt||''),desc:'',hsn:'',tx:v.tx,i:v.i,c:v.c,s:v.s,e:v.e};if(neg)for(const h of['tx',...H])r[h]=-Math.abs(r[h]);return r};
+  const docs=(Array.isArray(o)?o:[o]).map(d=>d?.data&&typeof d.data==='object'&&!Array.isArray(d.data)?d.data:d);
+  for(const d of docs){
+    if(!d||typeof d!=='object')continue;
+    const m=monthOf(String(d.rtnprd||d.ret_period||d.fp||d.rtnPrd||''),1);
+    if(d.sup_details||d.itc_elg){
+      const o3=d.sup_details?.osup_det||{},av=(d.itc_elg?.itc_avl||[]).find(x=>x.ty==='OTH')||{},rv=(d.itc_elg?.itc_rev||[]).find(x=>x.ty==='RUL')||{};
+      if(m)res.g3b.push({m,out:{tx:num(o3.txval),i:num(o3.iamt),c:num(o3.camt),s:num(o3.samt),e:num(o3.csamt)},itc:{tx:0,i:num(av.iamt),c:num(av.camt),s:num(av.samt),e:num(av.csamt)},rv:num(rv.iamt)+num(rv.camt)+num(rv.samt)+num(rv.csamt)});continue}
+    if(d.docdata){const D2=d.docdata;
+      (D2.b2b||[]).forEach(s=>(s.inv||[]).forEach(v=>res.g2a.push(row(m,s.ctin,s.trdnm,v.inum,v.dt,sumI(v.items||[v])))));
+      (D2.cdnr||[]).forEach(s=>(s.nt||[]).forEach(v=>res.g2a.push(row(m,s.ctin,s.trdnm,v.ntnum,v.dt,sumI(v.items||[v]),v.typ==='C'))));
+      continue}
+    const isG1=d.b2cs||d.b2cl||d.hsn||d.doc_issue||d.nil||d.exp||d.cdnur||hint==='g1';
+    const isG2=!isG1&&(d.cdn||(d.b2b||[]).some(s=>'cfs' in s||'cfs3b' in s)||hint==='g2a');
+    const K=isG2?'g2a':'g1',T=res[K];
+    (d.b2b||[]).forEach(s=>(s.inv||[]).forEach(v=>T.push(row(m,s.ctin,s.trdnm||'',v.inum,v.idt,sumI(v.itms)))));
+    (d.cdn||d.cdnr||[]).forEach(s=>(s.nt||[]).forEach(v=>T.push(row(m,s.ctin,'',v.nt_num,v.nt_dt,sumI(v.itms),(v.ntty||v.typ)==='C'))));
+    if(K==='g1'){
+      (d.b2cl||[]).forEach(s=>(s.inv||[]).forEach(v=>T.push(row(m,'','B2C large',v.inum,v.idt,sumI(v.itms)))));
+      (d.exp||[]).forEach(s=>(s.inv||[]).forEach(v=>T.push(row(m,'','Export',v.inum,v.idt,sumI(v.itms)))));
+      (d.b2cs||[]).forEach(v=>T.push(row(m,'','B2C small','B2CS-'+(v.pos||''),'',sumI([v]))));
+      (d.cdnur||[]).forEach(v=>T.push(row(m,'','Unregistered',v.nt_num,v.nt_dt,sumI(v.itms),(v.ntty||v.typ)==='C')))}}
+  return res}
+/* any other JSON: the biggest array of flat records becomes a table */
+function jsonTable(o){
+  let best=null;const walk=(x,d)=>{if(d>6||!x||typeof x!=='object')return;if(Array.isArray(x)){if(x.length&&typeof x[0]==='object'&&!Array.isArray(x[0])&&(!best||x.length>best.length))best=x;x.slice(0,50).forEach(y=>walk(y,d+1))}else Object.values(x).forEach(y=>walk(y,d+1))};
+  walk(o,0);if(!best)return null;
+  const keys=[...new Set(best.slice(0,200).flatMap(r=>Object.keys(r).filter(k=>typeof r[k]!=='object')))];
+  return[keys,...best.map(r=>keys.map(k=>r[k]??''))]}
+
+/* ---------- AI fallback: scans, photos and layouts no rule can read ---------- */
+const AIF={g3b:['month','otx','oi','oc','os','oe','ii','ic','is','ie','rv'],g1:['period','date','inv','type','taxable','igst','cgst','sgst','cess'],g2a:['gstin','name','inv','type','date','period','taxable','igst','cgst','sgst','cess'],pr:['gstin','name','inv','date','desc','hsn','taxable','igst','cgst','sgst','cess']};
+const AIDOC={g3b:'GSTR-3B returns. One row per month. otx = Table 3.1(a) taxable value; oi/oc/os/oe = 3.1(a) IGST/CGST/SGST/cess; ii/ic/is/ie = Table 4(A)(5) "All other ITC" IGST/CGST/SGST/cess; rv = Table 4(B)(1) total reversed. month as YYYY-MM.',
+  g1:'a GSTR-1 / sales register. One row per invoice or note; type "Credit note" for credit notes. period as YYYY-MM when a return period is shown.',
+  g2a:'a GSTR-2A / 2B statement. One row per supplier invoice or note; gstin = supplier GSTIN; type "Credit note" for credit notes. period = return period as YYYY-MM.',
+  pr:'a purchase register / purchase book (Tally, SAP, Busy or any accounting software). One row per purchase invoice line; gstin and name of the supplier; desc = item, ledger or expense head; tax amounts are the input tax (ITC) booked.'};
+function aiErr(e){return e?.code==='not_granted'?'AI access was declined for this page.':e?.code==='rate_limited'?'AI is busy. Try again in a minute.':e?.code==='no_key'?'Add your Claude API key under AI settings to read this file.':(e?.message||'AI could not read it.')}
+async function aiKind(text){
+  const o=await SAMPLE.json(`Classify this Indian GST document. Reply ONLY JSON {"k":"g3b"|"g1"|"g2a"|"pr"|"other"}: g3b = GSTR-3B return, g1 = GSTR-1 or sales register, g2a = GSTR-2A or 2B, pr = purchase register / purchase book / inward ledger.\n\n${text.slice(0,4000)}`,{modelTier:'fast'}).catch(()=>null);
+  return KINDS[o?.k]?o.k:''}
+async function aiRows(k,{text,imgs},name,prog){
+  if(!SAMPLE)throw{message:'This file has no layout the app can read by rules, and AI is not available here. In the desktop app add a Claude API key; on the web open the page in Claude.'};
+  const F=AIF[k],rows=[];
+  const ask=async(body,images)=>{
+    const p=`Extract every data row from ${images?'the attached page images of ':'the text below, taken from '}${AIDOC[k]}
+Return ONLY JSON: {"rows":[{${F.map(f=>`"${f}":${/^(month|period|date|inv|type|gstin|name|desc|hsn)$/.test(f)?'"…"':'0'}`).join(',')}}]}.
+Amounts as plain numbers in rupees (no commas). Skip headers, page totals, grand totals and summary lines. Use "" or 0 when a value is absent. Do not invent rows.${body?'\n\n'+body:''}`;
+    const o=await SAMPLE.json(p,{modelTier:'default',...(images?{images}:{})});
+    (Array.isArray(o)?o:o?.rows||[]).forEach(r=>r&&typeof r==='object'&&rows.push(F.map(f=>r[f]??'')))};
+  if(imgs){for(let i=0;i<imgs.length;i+=4){prog(`AI reading ${name}: pages ${i+1}–${Math.min(i+4,imgs.length)} of ${imgs.length}`);await ask('',imgs.slice(i,i+4))}}
+  else{const L=text.split('\n'),ch=[];let c='';for(const l of L){if(c.length+l.length>9000){ch.push(c);c=''}c+=l+'\n'}if(c.trim())ch.push(c);
+    for(let i=0;i<ch.length;i++){prog(`AI reading ${name}: part ${i+1} of ${ch.length}`);await ask(ch[i])}}
+  const map={};F.forEach((f,j)=>map[f]=j);
+  const aoa=[F.map(f=>FD[f][0]),...rows];
+  return{sheet:'AI',aoa,hi:0,heads:aoa[0],map,sc:1,ex:{},led:[]}}
+async function pdfImages(doc,max){const imgs=[];for(let i=1;i<=Math.min(doc.numPages,max);i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1.6}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;imgs.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.85)))}return imgs}
+
+/* ---------- one file in, one or more sources out ---------- */
+async function readOne(file,hint,prog){
+  const e=ext(file.name),nm=file.name,out=[];
+  const add=(k,src)=>out.push({id:++FID,name:nm,size:file.size,k,...src});
+  if(e==='zip'){
+    const z=XLSX.CFB.read(new Uint8Array(await file.arrayBuffer()),{type:'array'});
+    for(const f of z.FileIndex)if(f.type===2&&f.content&&!/^\W*sh33tj5/i.test(f.name)&&/\.(json|xlsx?|csv|pdf)$/i.test(f.name)){
+      const inner=new File([f.content],f.name);(await readOne(inner,hint,prog)).forEach(s=>{s.name=nm+' › '+f.name;out.push(s)})}
+    if(!out.length)throw{message:'The ZIP has no JSON, Excel, CSV or PDF inside.'};return out}
+  if(e==='json'){
+    let o;try{o=JSON.parse(await file.text())}catch(_){throw{message:'Not valid JSON.'}}
+    const g=gstJson(o,hint||nameHint(nm));let any=0;
+    for(const k of['g3b','g1','g2a'])if(g[k].length){any=1;add(k,{how:'json',rows:g[k]})}
+    if(any)return out;
+    const aoa=jsonTable(o);if(!aoa)throw{message:'No GST records found in this JSON.'};
+    return readSheets([{name:'JSON',aoa}],nm,hint,'json',add,out,prog)}
+  if(e==='pdf'){
+    prog('Reading '+nm+'…');
+    const{doc,pages,chars}=await pdfRead(file);
+    if(chars<40){const lim=await Promise.resolve(SAMPLE?.limits?.()).catch(()=>null);if(!SAMPLE||!lim?.images)throw{message:'This PDF is a scan with no text. It can be read with AI: on the web open the page in Claude; in the desktop app add a Claude API key.'};
+      const imgs=await pdfImages(doc,24);const k=hint||nameHint(nm)||'pr';add(k,{how:'ai',parts:[await aiRows(k,{imgs},nm,prog)]});return out}
+    const T=pages.map(pg=>pg.map(lineText).join('\n')).join('\n');
+    if((hint==='g3b'||!hint)&&/GSTR-?\s?3B/i.test(T)&&/Outward taxable supplies/i.test(T)){
+      const r=p3b(pages);if(r.rows.length){if(!META.gstin&&r.info.gstin)META.gstin=r.info.gstin;if(!META.co&&r.info.co)META.co=r.info.co;add('g3b',{how:'p3b',rows:r.rows});return out}
+      if(SAMPLE){add('g3b',{how:'ai',parts:[await aiRows('g3b',{text:pdfText(pages)},nm,prog)]});return out}}
+    let k=hint||(/GSTR-?\s?2[AB]/i.test(T)?'g2a':/GSTR-?\s?1\b/i.test(T)?'g1':/purchase\s+(register|book|day\s*book)|purchases?\b/i.test(T)?'pr':nameHint(nm));
+    const cand=k?[k]:Object.keys(KINDS).filter(x=>x!=='g3b');let best=null;
+    for(const kk of cand){const aoa=pdfAoa(kk,pages);if(!aoa)continue;const a=analyzeTable(kk,[{name:'PDF',aoa}]);if(a&&(!best||a.ok>best.a.ok||a.ok===best.a.ok&&a.sc>best.a.sc))best={k:kk,a}}
+    if(best?.a.ok){const t=best.a.parts.reduce((s,P)=>s+tableRows(best.k,P).rows.length,0);if(t){add(best.k,{how:'pdf',parts:best.a.parts});return out}}
+    k=k||best?.k||(SAMPLE?await aiKind(pdfText(pages)):'');
+    if(!k)throw{message:'Could not tell what this PDF is. Drop it on the right card below.'};
+    add(k,{how:'ai',parts:[await aiRows(k,{text:pdfText(pages)},nm,prog)]});return out}
+  if(/^(png|jpe?g|webp)$/.test(e)){
+    const lim=await Promise.resolve(SAMPLE?.limits?.()).catch(()=>null);if(!SAMPLE||!lim?.images)throw{message:'Photos are read with AI: on the web open the page in Claude; in the desktop app add a Claude API key.'};
+    const k=hint||nameHint(nm)||'pr';add(k,{how:'ai',parts:[await aiRows(k,{imgs:[file]},nm,prog)]});return out}
+  if(!window.XLSX)throw{message:'The spreadsheet reader did not load. Check your connection and reload.'};
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+  const sheets=wb.SheetNames.map(n=>({name:n,aoa:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})})).filter(s=>s.aoa.length);
+  return readSheets(sheets,nm,hint,'xl',add,out,prog)}
+async function readSheets(sheets,nm,hint,how,add,out,prog){
+  const k=classifyTable(sheets,nm,hint);
+  const a=k&&analyzeTable(k,sheets);
+  if(a?.ok){add(k,{how,parts:a.parts,sheets});return out}
+  if(SAMPLE){const text=sheets.map(S=>'--- sheet '+S.name+' ---\n'+S.aoa.filter(r=>r.some(c=>c!=='')).map(r=>r.map(c=>c instanceof Date?fmtD(c):c).join(' | ')).join('\n')).join('\n');
+    const kk=k||await aiKind(text);if(kk){add(kk,{how:'ai',parts:[await aiRows(kk,{text},nm,prog)]});return out}}
+  if(a){add(k,{how,parts:a.parts,sheets});return out}
+  throw{message:'No recognisable header row found. Drop it on the right card below and set the columns.'}}
+
+/* ---------- rebuild the data from every file ---------- */
+const nameKey=s=>String(s||'').toLowerCase().replace(/\bm\/s\.?|\b(private|pvt|limited|ltd|llp|co|company|corporation|the|and|enterprises?|industries)\b|[^a-z0-9]/g,'');
 function apply(k){
-  const R=RAW[k];if(!R||!R.parts)return;
-  const out=[];let skip=0;
-  for(const P of R.parts){
-    const g=(row,f)=>P.map[f]==null?'':row[P.map[f]];
-    for(const row of P.aoa.slice(P.hi+1)){
-      if(!row||!row.some(c=>c!==''&&c!=null))continue;
-      if(row.some(c=>typeof c==='string'&&/^\s*(grand\s+)?total\b/i.test(c)))continue;
-      if(k==='g3b'){const m=monthOf(g(row,'month'),1);if(!m){skip++;continue}
-        out.push({m,out:{tx:num(g(row,'otx')),i:num(g(row,'oi')),c:num(g(row,'oc')),s:num(g(row,'os')),e:num(g(row,'oe'))},itc:{tx:0,i:num(g(row,'ii')),c:num(g(row,'ic')),s:num(g(row,'is')),e:num(g(row,'ie'))},rv:num(g(row,'rv'))});continue}
-      const r={m:monthOf(g(row,'period'),1)||monthOf(g(row,'date')),gstin:String(g(row,'gstin')).trim().toUpperCase(),name:String(g(row,'name')).trim(),inv:String(g(row,'inv')).trim(),date:fmtD(g(row,'date')),desc:String(g(row,'desc')).trim(),hsn:String(g(row,'hsn')).trim(),tx:num(g(row,'taxable')),i:num(g(row,'igst')),c:num(g(row,'cgst')),s:num(g(row,'sgst')),e:num(g(row,'cess'))};
-      if(!r.tx&&!tot(r))continue;
-      if(!r.m){skip++;continue}
-      const ty=nz(g(row,'type'));
-      if(/credit|^cdn|^cn$|^c$/.test(ty)&&!/debit/.test(ty))for(const h of['tx',...H])r[h]=-Math.abs(r[h]);
-      out.push(r)}}
-  if(k==='g3b'){const o={};out.forEach(r=>{const x=o[r.m];if(!x)o[r.m]=r;else{for(const h of['tx',...H])x.out[h]+=r.out[h];for(const h of H)x.itc[h]+=r.itc[h];x.rv+=r.rv}});D.g3b=Object.values(o).sort((a,b)=>a.m<b.m?-1:1)}
-  else D[k]=out;
-  R.skip=skip;save();renderAll()}
+  const fs=FILES.filter(f=>f.k===k);
+  const all=[];let skip=0;
+  for(const f of fs){let rows=[];
+    if(f.rows)rows=f.rows;else for(const P of f.parts){const t=tableRows(k,P);rows=rows.concat(t.rows);skip+=t.skip}
+    f.n=rows.length;all.push(rows)}
+  if(k==='g3b'){const o={};all.forEach(rows=>{const seen={};rows.forEach(r=>{const x=o[r.m];if(!x||!seen[r.m]){o[r.m]=structuredClone(r);seen[r.m]=1}else{for(const h of['tx',...H])x.out[h]+=r.out[h];for(const h of H)x.itc[h]+=r.itc[h];x.rv+=r.rv}})});D.g3b=Object.values(o).sort((a,b)=>a.m<b.m?-1:1)}
+  else D[k]=all.flat().map(r=>({...r}));
+  if(k==='pr'||k==='g2a'){const nm=new Map();D.g2a.forEach(r=>{if(r.gstin&&r.name)nm.set(nameKey(r.name),r.gstin)});
+    D.pr.forEach(r=>{if(!r.gstin&&r.name){const g=nm.get(nameKey(r.name));if(g){r.gstin=g;r.gi=1}}})}
+  META.src={...(META.src||{}),[k]:fs.map(f=>f.name)};
+  RAW[k]={skip};save()}
+async function ingest(files,hint){
+  if(META.sample){clearSample();FILES=[]}
+  const list=[...files];const errs=[];
+  for(let i=0;i<list.length;i++){const f=list[i];
+    if(FILES.some(x=>x.name===f.name&&x.size===f.size&&(!hint||x.k===hint))){errs.push(f.name+': already loaded');continue}
+    QMSG=`Reading ${list.length>1?(i+1)+' of '+list.length+': ':''}${f.name}…`;renderAll();
+    try{const srcs=await readOne(f,hint,m=>{QMSG=m;renderAll()});
+      for(const s of srcs){if(!FILES.some(x=>x.k===s.k))D[s.k]=[];FILES.push(s);apply(s.k)}}
+    catch(e){errs.push(f.name+': '+aiErr(e))}}
+  QMSG='';xMsg=errs.join(' · ');renderAll()}
+function moveFile(id,k){const f=FILES.find(x=>x.id===id);if(!f||f.k===k)return;const old=f.k;
+  if(f.sheets){const a=analyzeTable(k,f.sheets);if(!a){xMsg=f.name+' has no columns that fit '+KINDS[k].t+'.';renderAll();return}f.parts=a.parts}
+  else if(f.how==='ai'||f.rows){xMsg='Drop '+f.name+' on the '+KINDS[k].t+' card to read it again as that return.';renderAll();return}
+  if(!FILES.some(x=>x.k===k))D[k]=[];f.k=k;apply(old);apply(k);renderAll()}
+function rmFile(id){const f=FILES.find(x=>x.id===id);if(!f)return;FILES=FILES.filter(x=>x!==f);apply(f.k);renderAll()}
 
 /* ---------- computations ---------- */
 function agg(rows){const o={};for(const r of rows){const x=o[r.m]||(o[r.m]=Z());x.tx+=r.tx;for(const h of H)x[h]+=r[h]}return o}
@@ -435,9 +718,11 @@ function renderTop(C){
 
 /* ---------- Data tab ---------- */
 function renderData(){
-  let h=`<div class="lead"><div><h2>Load the returns and the books</h2><p>Drop Excel or CSV files. Columns are matched automatically; open “Column mapping” on a card to correct any. Everything stays in this browser.</p></div>
+  let h=`<div class="lead"><div><h2>Load the returns and the books</h2><p>Columns are matched automatically. Open “Columns” under a file to correct one, or use “Read as” if a file landed on the wrong card. Everything stays in this browser.</p></div>
   <div class="row"><button class="btn" data-act="tpl">Download templates</button><button class="btn" data-act="sample">Load sample data</button><button class="btn warn" data-act="clearall">Clear everything</button></div></div>`;
-  if(META.sample)h+=`<div class="banner">You are looking at sample data for a fictional manufacturer. Drop your first file below and the sample is cleared.</div>`;
+  h+=`<label class="drop hero" data-drop="auto"><input type="file" multiple accept="${ACCEPT}" data-file="auto"><b>Drop all the files here, or <u>choose files</u></b><span>GSTR-3B, GSTR-1, GSTR-2A/2B and the purchase register, in any form: Excel, CSV, PDF, portal JSON or ZIP, Tally, SAP or Busy exports, even scans. Each file is recognised and sorted into its card below.</span></label>`;
+  if(QMSG)h+=`<div class="banner" role="status">${esc(QMSG)}</div>`;
+  if(META.sample)h+=`<div class="banner">You are looking at sample data for a fictional manufacturer. Drop your first file and the sample is cleared.</div>`;
   if(xMsg)h+=`<div class="banner">${esc(xMsg)}</div>`;
   h+=`<div class="settings"><label>Company name<input type="text" id="s-co" value="${esc(META.co)}" autocomplete="organization"></label>
   <label>GSTIN<input type="text" id="s-gstin" value="${esc(META.gstin)}" maxlength="15" style="text-transform:uppercase"></label>
@@ -464,18 +749,26 @@ async function deskKey(clear){
   catch(e){DESK.msg='Could not save the key: '+(e?.message||e)}
   DESK.busy=false;renderAll()}
 function card(k){
-  const K=KINDS[k],R=RAW[k],n=D[k].length;
+  const K=KINDS[k],n=D[k].length,fs=FILES.filter(f=>f.k===k);
   const ms=[...new Set(D[k].map(r=>r.m))].sort();
-  let st=n?`<span class="st ok">${n} ${k==='g3b'?'months':'rows'} · ${ml(ms[0])} – ${ml(ms[ms.length-1])}${R?.file?' · '+esc(R.file):META.sample?' · sample':''}</span>`:'<span class="st">Not loaded</span>';
-  if(R?.err)st=`<span class="st pos">${esc(R.file)}: ${esc(R.err)}</span>`;
-  if(R?.skip)st+=`<span class="st pos">${R.skip} rows skipped: no readable date or period.</span>`;
-  let mp='';
-  if(R?.parts){const P=R.parts[0],miss=K.req.filter(f=>P.map[f]==null),got=K.f.filter(f=>P.map[f]!=null).length;
-    mp=`<details ${miss.length?'open':''}><summary>Column mapping · ${got} of ${K.f.length} matched · sheet “${esc(P.sheet)}”${R.parts.length>1?' + '+R.parts.slice(1).map(p=>'“'+esc(p.sheet)+'”').join(', '):''}${miss.length?' · <b class="pos">missing '+miss.map(f=>FD[f][0]).join(', ')+'</b>':''}</summary>
-    <div class="map">${K.f.map(f=>`<label>${FD[f][0]}${K.req.includes(f)?' *':''}<select data-map="${k}" data-f="${f}"><option value="">Not in file</option>${P.heads.map((hd,j)=>hd?`<option value="${j}" ${P.map[f]===j?'selected':''}>${esc(hd)}</option>`:'').join('')}</select></label>`).join('')}</div></details>`}
-  return`<div class="card"><div><h3>${K.t}</h3><p class="note">${K.sub}</p></div>${st}
-  <label class="drop" data-drop="${k}"><input type="file" accept=".xlsx,.xls,.csv" data-file="${k}">Drop file here or <u>choose file</u></label>${mp}
+  let st=n?`<span class="st ok">${n} ${k==='g3b'?'months':'rows'} · ${ml(ms[0])} – ${ml(ms[ms.length-1])}${!fs.length&&META.sample?' · sample':''}</span>`:'<span class="st">Not loaded</span>';
+  if(RAW[k]?.skip)st+=`<span class="st pos">${RAW[k].skip} rows skipped: no readable date or period.</span>`;
+  const gi=k==='pr'?D.pr.filter(r=>r.gi).length:0;if(gi)st+=`<span class="st">${gi} rows had no GSTIN; matched to 2A/2B by supplier name.</span>`;
+  if(k==='pr'&&n&&!D.pr.some(r=>r.gstin))st+=`<span class="st pos">No supplier GSTIN in the register. Load GSTR-2A/2B and suppliers are matched by name.</span>`;
+  const fl=fs.length?`<div class="files">${fs.map(fileRow).join('')}</div>`:(!META.sample&&n&&META.src?.[k]?.length?`<p class="note">From ${esc(META.src[k].join(', '))}</p>`:'');
+  return`<div class="card"><div><h3>${K.t}</h3><p class="note">${K.sub}</p></div>${st}${fl}
+  <label class="drop" data-drop="${k}"><input type="file" multiple accept="${ACCEPT}" data-file="${k}">Drop files here or <u>choose files</u></label>
   ${n?`<div class="row"><button class="btn" data-act="clear" data-k="${k}">Clear ${K.t}</button></div>`:''}</div>`}
+function fileRow(f){
+  const K=KINDS[f.k];let mp='';
+  if(f.parts&&f.how!=='ai'){const P=f.parts[0],miss=K.req.filter(x=>P.map[x]==null).concat((K.any||[]).filter(g=>!g.some(x=>P.map[x]!=null)).map(g=>g.join('|'))),got=K.f.filter(x=>P.map[x]!=null).length;
+    const notes=Object.entries(P.ex||{}).filter(([,v])=>v.length).map(([h,v])=>`${FD[h][0]} adds up ${[P.map[h],...v].map(j=>'“'+esc(P.heads[j])+'”').join(' + ')}`);
+    if(P.led?.length)notes.push(`${P.map.taxable==null?'Taxable value is the total of':'Item is named from'} the ledger columns ${P.led.map(j=>'“'+esc(P.heads[j])+'”').join(', ')}`);
+    mp=`<details ${miss.length?'open':''}><summary>Columns · ${got} matched${f.parts.length>1||P.sheet!=='PDF'?' · '+f.parts.map(p=>'“'+esc(p.sheet)+'”').join(' + '):''}${miss.length?' · <b class="pos">missing '+miss.map(x=>x.split('|').map(y=>FD[y][0]).join(' or ')).join(', ')+'</b>':''}</summary>
+    <div class="map">${K.f.map(x=>`<label>${FD[x][0]}${K.req.includes(x)?' *':''}<select data-map="${f.id}" data-f="${x}"><option value="">Not in file</option>${P.heads.map((hd,j)=>hd?`<option value="${j}" ${P.map[x]===j?'selected':''}>${esc(String(hd).slice(0,60))}</option>`:'').join('')}</select></label>`).join('')}</div>${notes.map(t=>`<p class="note">${t}.</p>`).join('')}</details>`}
+  return`<div class="frow"><div class="fh"><span class="fn">${esc(f.name)}<small>${HOW[f.how]} · ${f.n??0} ${f.k==='g3b'?'months':'rows'}</small></span>
+  <select data-move="${f.id}" aria-label="Read ${esc(f.name)} as" style="width:auto">${Object.keys(KINDS).map(x=>`<option value="${x}" ${x===f.k?'selected':''}>${KINDS[x].t}</option>`).join('')}</select>
+  <button class="btn" data-act="rmfile" data-id="${f.id}" aria-label="Remove ${esc(f.name)}">Remove</button></div>${mp}</div>`}
 const GF=[['out','tx','Taxable'],['out','i','Out IGST'],['out','c','Out CGST'],['out','s','Out SGST'],['out','e','Out Cess'],['itc','i','ITC IGST'],['itc','c','ITC CGST'],['itc','s','ITC SGST'],['itc','e','ITC Cess'],['','rv','4(B)(1) rev.']];
 function g3bGrid(){
   return`<div class="mt"><h3>GSTR-3B figures</h3><p class="note" style="margin:4px 0 10px">Edit any cell. Use Table 4(A)(5) “All other ITC”: imports and reverse-charge ITC never appear in GSTR-2A/2B, so including them overstates the gap.</p>
@@ -836,7 +1129,7 @@ function loadSample(){
     if(mi===5)itc.i+=45000;
     if(mi===9){itc.c+=9000;itc.s+=9000}
     g3b.push({m,out:oo,itc,rv:mi===2?21600:0})});
-  D={g3b,g1,g2a,pr};for(const x in RAW)delete RAW[x];
+  D={g3b,g1,g2a,pr};for(const x in RAW)delete RAW[x];FILES=[];
   const rev=Math.round(g1.reduce((a,r)=>a+r.tx,0)+650000),mat=Math.round(pr.filter(r=>['7215','8207','2710','4819'].includes(r.hsn)).reduce((a,r)=>a+r.tx,0));
   const open=12000000,close=15500000,cogs=Math.round(rev*(1-.198));
   META={...META,co:'Sahyadri Precision Components Pvt Ltd',gstin:'27AAKCS4821M1Z6',biz:'Manufacturer of precision machined components',tol:100,sample:true,aiSum:'',
@@ -864,8 +1157,9 @@ document.addEventListener('click',e=>{
   else if(act==='finrange')finRange();
   else if(act==='dkey')deskKey(false);
   else if(act==='dclear')deskKey(true);
+  else if(act==='rmfile')rmFile(+a.dataset.id);
   else if(act==='aiclear'){D.pr.forEach(r=>delete r.ai);aiMsg='';save();renderAll()}
-  else if(act==='clear'){if(armed(a,'c'+a.dataset.k,'Click again to clear')){D[a.dataset.k]=[];delete RAW[a.dataset.k];save();renderAll()}}
+  else if(act==='clear'){if(armed(a,'c'+a.dataset.k,'Click again to clear')){D[a.dataset.k]=[];delete RAW[a.dataset.k];FILES=FILES.filter(f=>f.k!==a.dataset.k);save();renderAll()}}
   else if(act==='clearall'){if(armed(a,'all','Click again to clear all')){clearSample();META.tol=100;aiMsg='';finMsg='';save();TAB='data';renderAll()}}
   else if(act==='blankfy'){const y=+$('#fy').value;D.g3b=Array.from({length:12},(_,i)=>{const d=new Date(y,3+i,1);return{m:ym(d.getFullYear(),d.getMonth()+1),out:Z(),itc:Z(),rv:0}});META.sample=false;save();renderAll()}
 });
@@ -877,8 +1171,9 @@ document.addEventListener('change',e=>{
     else F[k]=k==='fy'?t.value.trim():t.value.trim()===''?'':String(num(t.value));
     if(META.sample&&['rev','open','purch','direct','close'].includes(k))F.notes='';
     save();const ae=document.activeElement;if(ae===t)t.blur();renderAll();return}
-  if(t.dataset.file&&t.files[0]){(t.dataset.file==='fin'?finExtract:readFile)(t.dataset.file,t.files[0]).catch(err=>{xMsg='Could not read that file: '+err.message;renderAll()});t.value='';return}
-  if(t.dataset.map){const P=RAW[t.dataset.map].parts[0];if(t.value==='')delete P.map[t.dataset.f];else P.map[t.dataset.f]=+t.value;apply(t.dataset.map);return}
+  if(t.dataset.file&&t.files.length){const fl=[...t.files];t.value='';if(t.dataset.file==='fin')finExtract('fin',fl[0]);else ingest(fl,t.dataset.file==='auto'?'':t.dataset.file).catch(err=>{QMSG='';xMsg='Could not read: '+(err?.message||err);renderAll()});return}
+  if(t.dataset.move){moveFile(+t.dataset.move,t.value);return}
+  if(t.dataset.map){const f=FILES.find(x=>x.id===+t.dataset.map);if(!f)return;const P=f.parts[0];if(t.value==='')delete P.map[t.dataset.f];else P.map[t.dataset.f]=+t.value;apply(f.k);renderAll();return}
   if(t.dataset.dec!=null){const r=D.pr[+t.dataset.dec];if(t.value)r.dec=t.value;else delete r.dec;save();renderAll();return}
   if(t.dataset.g3!=null){const r=D.g3b[+t.dataset.g3];const v=num(t.value);if(t.dataset.g)r[t.dataset.g][t.dataset.f]=v;else r[t.dataset.f]=v;META.sample=false;save();renderAll();return}
 });
@@ -892,7 +1187,7 @@ document.addEventListener('input',e=>{
 });
 ['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{const d=e.target.closest?.('[data-drop]');if(d){e.preventDefault();d.classList.add('on')}}));
 document.addEventListener('dragleave',e=>{const d=e.target.closest?.('[data-drop]');if(d)d.classList.remove('on')});
-document.addEventListener('drop',e=>{const d=e.target.closest?.('[data-drop]');if(!d)return;e.preventDefault();d.classList.remove('on');const f=e.dataTransfer.files[0];if(f)(d.dataset.drop==='fin'?finExtract:readFile)(d.dataset.drop,f).catch(err=>{xMsg='Could not read that file: '+err.message;renderAll()})});
+document.addEventListener('drop',e=>{const d=e.target.closest?.('[data-drop]');if(!d)return;e.preventDefault();d.classList.remove('on');const fl=[...e.dataTransfer.files];if(!fl.length)return;if(d.dataset.drop==='fin')finExtract('fin',fl[0]);else ingest(fl,d.dataset.drop==='auto'?'':d.dataset.drop).catch(err=>{QMSG='';xMsg='Could not read: '+(err?.message||err);renderAll()})});
 const TABIDS=['data','itc-2a','gstr1','pr','blocked','gp','report'];
 function route(){const h=location.hash.slice(1);if(TABIDS.includes(h)&&h!==TAB){TAB=h;renderAll()}}
 window.addEventListener('hashchange',route);
